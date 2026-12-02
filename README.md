@@ -82,6 +82,7 @@ lib/
   race/                 코스 좌표 변환·해저 지형(course.ts), 레이스 시뮬레이션(raceStore.ts), 바위 충돌(obstacles.ts)
   projection.ts         방위각/고도각 → 화면 좌표 투영
   format.ts             시간 포맷, Figma px → 화면 단위(u)
+app/api/records/        체험 기록 저장·순위 API (lib/server/records.ts → Upstash Redis)
 types/                  데이터 타입
 data/                   course.json, race.json, markers.json
 public/figma/hud/       Figma에서 내려받은 HUD 에셋
@@ -99,6 +100,24 @@ public/audio/bgm.mp3    배경 음악 (원본 wav에서 128kbps로 변환)
 - **가속**: 화면(마우스 왼쪽)을 누르고 있는 동안 가속, 떼면 감속해 멈춥니다. 데스크톱은 Space 또는 ↑도 가능.
 - **메뉴**: 체험 중 화면을 더블 탭(데스크톱 Esc)하면 계속하기/홈으로 메뉴가 뜹니다.
 - 체크포인트 링 5개 안을 순서대로 통과한 뒤 출발선(S/F)으로 돌아오면 완주입니다.
+
+## 체험 기록 저장 (Upstash Redis)
+
+완주하면 기록(시간·체크포인트·거리·최고 속도)이 서버에 저장되고, 완주 화면에 전체 순위와 닉네임 입력칸이 뜹니다.
+
+1. Vercel 대시보드 → 프로젝트 → **Storage** → **Create Database** → **Upstash for Redis**(무료 플랜) → 이 프로젝트에 연결.
+   `KV_REST_API_URL`, `KV_REST_API_TOKEN` 환경 변수가 자동으로 들어갑니다.
+2. 다시 배포(Deployments → Redeploy, 또는 GitHub에 푸시)하면 기록 저장이 켜집니다.
+3. 로컬에서 실제 DB를 쓰려면 같은 값을 `.env.local`에 넣습니다. 없으면 개발 서버는 메모리에 저장합니다(재시작 시 사라짐).
+
+| API | 용도 |
+|---|---|
+| `GET /api/records?limit=10` | 순위표 (빠른 순, 최대 100) |
+| `POST /api/records` | 완주 기록 저장 → 자동 이름 `PILOT #001`, 순위 반환 |
+| `PATCH /api/records/<id>` | 닉네임 등록 (저장 후 30분 안, 최대 12자) |
+
+저장된 기록은 Upstash 콘솔의 Data Browser나 `/api/records?limit=100`에서 볼 수 있습니다.
+배포 환경에 DB가 연결되지 않았으면 기록 패널이 숨겨지고 체험은 그대로 진행됩니다.
 
 ## 디버그 패널
 

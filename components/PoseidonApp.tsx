@@ -12,9 +12,11 @@ import { TOTAL_CHECKPOINTS } from "@/lib/race/course";
 import { raceConfig } from "@/lib/data";
 import { cameraFov, CAMERA_FOV_DEG } from "@/lib/projection";
 import { sound } from "@/lib/audio";
+import { renameRecord, saveRecord } from "@/lib/records";
 import { useRafLoop } from "@/lib/useRafLoop";
 import { DESIGN_H, DESIGN_W } from "@/lib/format";
 import type { AppPhase, InputMode } from "@/types/view";
+import type { RecordState } from "./screens/RecordPanel";
 import WorldLayer from "./world-locked/WorldLayer";
 import HeadLayer from "./head-locked/HeadLayer";
 import { BriefingScreen, CompleteScreen, CourseScreen, CoverScreen, EndScreen, OverviewScreen } from "./screens/FlowScreens";
@@ -54,6 +56,9 @@ export default function PoseidonApp() {
   const [phase, setPhase] = useState<AppPhase>("cover");
   const [mode, setMode] = useState<InputMode>("drag");
   const [result, setResult] = useState({ time: 0, checkpoints: 0, distanceKm: 0, topKmh: 0 });
+  // 서버 기록 저장 상태. run은 레이스마다 늘려서, 홈으로 나간 뒤 늦게 온 응답을 무시한다
+  const [record, setRecord] = useState<RecordState>({ status: "saving" });
+  const run = useRef(0);
 
   const inRace = phase === "countdown" || phase === "racing" || phase === "paused";
 
@@ -132,8 +137,15 @@ export default function PoseidonApp() {
     sound.updateRush(speed01, race.throttle, phase === "racing");
     if (phase === "racing" && race.finished) {
       const st = race.stats;
-      setResult({ time: race.finishTime, checkpoints: st.gatesPassed, distanceKm: st.distanceKm, topKmh: st.topKmh });
+      const res = { time: race.finishTime, checkpoints: st.gatesPassed, distanceKm: st.distanceKm, topKmh: st.topKmh };
+      setResult(res);
       setPhase("complete");
+      // 완주하면 바로 기록을 저장한다 (닉네임은 완주 화면에서 나중에 붙인다)
+      const myRun = ++run.current;
+      setRecord({ status: "saving" });
+      saveRecord(res).then((saved) => {
+        if (run.current === myRun) setRecord(saved ? { status: "saved", saved } : { status: "off" });
+      });
     }
   });
 
@@ -159,7 +171,15 @@ export default function PoseidonApp() {
     setPhase("racing");
   }, []);
 
+  const handleRename = useCallback(async (name: string) => {
+    if (record.status !== "saved") return false;
+    const saved = await renameRecord(record.saved.id, name);
+    if (saved) setRecord({ status: "saved", saved, named: true });
+    return Boolean(saved);
+  }, [record]);
+
   const goHome = useCallback(() => {
+    run.current++;
     race.reset();
     cameraFov.value = CAMERA_FOV_DEG;
     setPhase("cover");
@@ -192,6 +212,8 @@ export default function PoseidonApp() {
           total={TOTAL_CHECKPOINTS}
           distanceKm={result.distanceKm}
           topKmh={result.topKmh}
+          record={record}
+          onRename={handleRename}
           onNext={() => setPhase("end")}
         />
       )}

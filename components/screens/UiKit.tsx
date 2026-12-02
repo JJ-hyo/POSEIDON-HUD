@@ -11,6 +11,15 @@ export const s = (px: number) => `calc(var(--s) * ${px})`;
 export const sp = (percent: number, px: number) => `calc(${percent}% + var(--s) * ${px})`;
 
 const ROOT_STYLE = { "--s": `min(100vw / ${UI_W}, 100dvh / ${UI_H})` } as CSSProperties;
+/**
+ * 배경은 화면을 꽉 채우는(cover) 배율로 따로 깐다. 내용과 같은 contain 배율을 쓰면
+ * 화면 비율이 4:3이 아닐 때 배경 이미지 밖(위·아래 또는 양옆)이 검게 잘려 보인다.
+ */
+const BACKDROP_STYLE = {
+  "--s": `max(100vw / ${UI_W}, 100dvh / ${UI_H})`,
+  width: `calc(var(--s) * ${UI_W})`,
+  height: `calc(var(--s) * ${UI_H})`,
+} as CSSProperties;
 
 /** 화면 전체(배경은 화면 끝까지 채움) + 가운데 1366×1024 디자인 프레임 */
 export function UiScreen({
@@ -29,8 +38,10 @@ export function UiScreen({
       onClick={onClick}
       data-no-drag
     >
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: s(UI_W), height: s(UI_H) }}>
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={BACKDROP_STYLE}>
         {backdrop}
+      </div>
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: s(UI_W), height: s(UI_H) }}>
         {children}
       </div>
     </div>

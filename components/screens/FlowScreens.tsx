@@ -4,6 +4,7 @@
 import { useEffect } from "react";
 import { formatRaceTime } from "@/lib/format";
 import { Backdrop, BackNav, NextNav, s, sp, Title, UiScreen } from "./UiKit";
+import RecordPanel, { type RecordState } from "./RecordPanel";
 
 /**
  * Figma "HUD 이외 UI · iPad Pro 12.9" 화면들 (섹션 32:628)
@@ -169,6 +170,8 @@ export function CompleteScreen({
   total,
   distanceKm,
   topKmh,
+  record,
+  onRename,
   onNext,
 }: {
   time: number;
@@ -176,6 +179,8 @@ export function CompleteScreen({
   total: number;
   distanceKm: number;
   topKmh: number;
+  record: RecordState;
+  onRename: (name: string) => Promise<boolean>;
   onNext: () => void;
 }) {
   return (
@@ -211,6 +216,8 @@ export function CompleteScreen({
         <Highlight label="TOP SPEED" value={topKmh.toFixed(1)} unit="km/h" />
       </div>
       <NextNav onNext={onNext} />
+      {/* 기록 저장(순위·닉네임): Figma에 없는 요소라 같은 톤으로 하이라이트 아래에 둔다. 다음 탭 영역보다 위 */}
+      <RecordPanel record={record} onRename={onRename} />
     </UiScreen>
   );
 }
