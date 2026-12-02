@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="23.6943" height="35.1875" viewBox="0 0 23.6943 35.1875" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Union" d="M11.8477 0C18.3906 0.000182965 23.6943 5.30468 23.6943 11.8477C23.6942 15.6526 21.8984 19.0356 19.1104 21.2031C18.066 22.0731 14.0763 25.5097 13.1631 28.0322C12.3161 30.372 11.7376 35.1692 11.7354 35.1875C11.7354 35.1875 11.1228 30.3791 10.2676 28.0322C9.34202 25.4925 5.47494 21.9898 4.54492 21.1719C1.77951 19.0031 0.000105898 15.6345 0 11.8477C0 5.30456 5.30456 0 11.8477 0Z" fill="url(#paint0_linear_0_4)"/>
+<defs>
+<linearGradient id="paint0_linear_0_4" x1="11.8472" y1="0" x2="11.8472" y2="35.1875" gradientUnits="userSpaceOnUse">
+<stop offset="0.519231" stop-color="#DD1F42"/>
+<stop offset="1" stop-color="#DD1F42" stop-opacity="0.6"/>
+</linearGradient>
+</defs>
+</svg>

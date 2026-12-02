@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local HTTPS certs (mkcert)
+/certs/
+certificates/
+
+# local agent tooling (Higgsfield skills, not part of the app)
+/.agents/
+/.claude/skills/
+/skills-lock.json

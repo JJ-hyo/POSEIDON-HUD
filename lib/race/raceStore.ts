@@ -1,0 +1,330 @@
+import { raceConfig } from "@/lib/data";
+import { wrapDeg } from "@/lib/orientation/viewStore";
+import type { HudElementId, HudFrame, LeaderboardEntry } from "@/types/race";
+import type { ViewOrientation } from "@/types/view";
+import { obstacleField } from "./obstacles";
+import {
+  FINISH_INDEX,
+  LAP_LENGTH,
+  nearestOnCourse,
+  TOTAL_CHECKPOINTS,
+  coursePoints,
+  pointAtDistance,
+  progressOf,
+  seabedHeight,
+  turnTypeAt,
+  type Vec3,
+} from "./course";
+
+/**
+ * 레이스 시뮬레이션 (플레이어가 직접 조종).
+ * - 진행 방향은 시야 방향(view yaw/pitch)을 회전 속도 제한을 두고 따라간다.
+ * - 속도는 자동 순항, 화면을 누르고 있으면 부스트.
+ * - 체크포인트 반경 안을 지나가면 통과. S → CP1 … CP5 → F 순서.
+ * React state 밖의 모듈 상태이며, 메인 rAF 루프가 step()을 호출한다.
+ */
+
+const DEG = Math.PI / 180;
+const MS_TO_KMH = 3.6;
+const SURFACE_LIMIT = -1.2;
+const SEABED_CLEARANCE = 1.5;
+const EMPHASIS_SEC = 4;
+/** 협곡 통로 반폭(m)과 통로 중심선 위로 올라갈 수 있는 높이(m). 이 밖으로는 나갈 수 없다 */
+const CORRIDOR_HALF_WIDTH = 12;
+const CORRIDOR_CEILING = 11;
+/** 기체 충돌 반경(m) */
+const HULL_RADIUS = 1.4;
+
+interface Opponent {
+  name: string;
+  speed: number; // m/s
+  startOffset: number;
+  lateral: number;
+  pos: Vec3;
+  progress: number;
+}
+
+const state = {
+  pos: { x: 0, y: coursePoints[0].y, z: 0 } as Vec3,
+  yaw: 0,
+  pitch: 0,
+  speed: 0,
+  elapsed: 0,
+  target: 1, // 다음 체크포인트 index (1~6)
+  running: false,
+  finished: false,
+  finishTime: 0,
+  boosting: false,
+  o2: 98,
+  heart: 92,
+  battery: 92,
+  temp: 36.5,
+  yawRate: 0,
+  verticalSpeed: 0,
+  rockProximity: Infinity,
+  bump: 0, // 충돌 직후 경고 강도 (0~1, 감쇠)
+  lastRank: 3,
+  lastO2Step: 98,
+  emphasisUntil: {} as Partial<Record<HudElementId, number>>,
+  opponents: [] as Opponent[],
+};
+
+function makeOpponents(): Opponent[] {
+  return raceConfig.opponents.map((o) => ({
+    name: o.name,
+    speed: LAP_LENGTH / o.lapTime,
+    startOffset: o.startOffset,
+    lateral: o.lateral,
+    pos: pointAtDistance(o.startOffset, o.lateral),
+    progress: o.startOffset,
+  }));
+}
+
+function emphasize(id: HudElementId) {
+  state.emphasisUntil[id] = state.elapsed + EMPHASIS_SEC;
+}
+
+export const race = {
+  get pos(): Readonly<Vec3> {
+    return state.pos;
+  },
+  get target() {
+    return state.target;
+  },
+  get finished() {
+    return state.finished;
+  },
+  get finishTime() {
+    return state.finishTime;
+  },
+  get elapsed() {
+    return state.elapsed;
+  },
+  get opponents(): readonly Readonly<Opponent>[] {
+    return state.opponents;
+  },
+  get speed() {
+    return state.speed;
+  },
+  /** 기체 진행 방향 yaw(°). 정면 주행 영상 배경을 이 방향에 맞춘다 */
+  get heading() {
+    return state.yaw;
+  },
+
+  reset() {
+    state.pos = { x: 0, y: coursePoints[0].y, z: 0 };
+    state.yaw = 0;
+    state.pitch = 0;
+    state.speed = 0;
+    state.elapsed = 0;
+    state.target = 1;
+    state.running = false;
+    state.finished = false;
+    state.finishTime = 0;
+    state.o2 = 98;
+    state.heart = 92;
+    state.battery = 92;
+    state.temp = 36.5;
+    state.lastRank = 3;
+    state.lastO2Step = 98;
+    state.rockProximity = Infinity;
+    state.bump = 0;
+    state.emphasisUntil = {};
+    state.opponents = makeOpponents();
+    state.lastRank = rankOf(leaderboard());
+  },
+  start() {
+    state.running = true;
+  },
+  setBoost(on: boolean) {
+    state.boosting = on;
+  },
+
+  /** 디버그: 체크포인트 index 바로 앞(back m)으로 순간이동해 그쪽을 바라보게 한다 */
+  debugWarp(index: number, back = 30): { yaw: number; pitch: number } {
+    const i = Math.max(1, Math.min(FINISH_INDEX, index));
+    const a = coursePoints[i - 1];
+    const b = coursePoints[i];
+    const len = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) || 1;
+    const k = Math.max(0, 1 - back / len);
+    state.pos = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k };
+    state.target = i;
+    const yaw = (Math.atan2(b.x - a.x, -(b.z - a.z)) * 180) / Math.PI;
+    state.yaw = yaw;
+    return { yaw, pitch: 0 };
+  },
+
+  /** 디버그: 자동 조종. 다음 체크포인트를 향하도록 시야 목표를 돌려준다 */
+  autopilotTarget(): { yaw: number; pitch: number } {
+    const t = coursePoints[state.target];
+    const dx = t.x - state.pos.x;
+    const dy = t.y - state.pos.y;
+    const dz = t.z - state.pos.z;
+    return {
+      yaw: (Math.atan2(dx, -dz) * 180) / Math.PI,
+      pitch: (Math.atan2(dy, Math.hypot(dx, dz)) * 180) / Math.PI,
+    };
+  },
+
+  step(dt: number, view: Readonly<ViewOrientation>) {
+    if (!state.running || state.finished) return;
+    const c = raceConfig;
+    state.elapsed += dt;
+
+    // 1) 진행 방향: 시야 방향을 회전 속도 제한을 두고 따라감
+    const yawDiff = wrapDeg(view.yaw - state.yaw);
+    const maxTurn = c.turnRateDeg * dt;
+    const yawStep = Math.max(-maxTurn, Math.min(maxTurn, yawDiff));
+    state.yaw = wrapDeg(state.yaw + yawStep);
+    state.yawRate = yawStep / dt;
+    const targetPitch = Math.max(-c.maxPitchDeg, Math.min(c.maxPitchDeg, view.pitch));
+    const maxPitch = c.pitchRateDeg * dt;
+    state.pitch += Math.max(-maxPitch, Math.min(maxPitch, targetPitch - state.pitch));
+
+    // 2) 속도: 순항/부스트, 급회전 시 감속
+    // 급회전 시 최대 14% 감속 → 순항 약 50~60km/h, 부스트 약 70~80km/h
+    const turnPenalty = 1 - Math.min(Math.abs(yawDiff) / 90, 0.14);
+    const targetSpeed = (state.boosting ? c.boostSpeed : c.cruiseSpeed) * turnPenalty;
+    const dv = targetSpeed - state.speed;
+    state.speed += Math.sign(dv) * Math.min(Math.abs(dv), c.acceleration * dt);
+
+    // 3) 이동 + 수면/해저 제한
+    const cy = Math.cos(state.yaw * DEG);
+    const sy = Math.sin(state.yaw * DEG);
+    const cp = Math.cos(state.pitch * DEG);
+    const sp = Math.sin(state.pitch * DEG);
+    const prevY = state.pos.y;
+    state.pos.x += sy * cp * state.speed * dt;
+    state.pos.z += -cy * cp * state.speed * dt;
+    state.pos.y += sp * state.speed * dt;
+    // 협곡 통로 밖으로 못 나가게: 중심선에서 반폭 이상 벗어나면 되돌린다
+    const near = nearestOnCourse(state.pos.x, state.pos.z);
+    let scraped = false;
+    if (near.dist > CORRIDOR_HALF_WIDTH) {
+      const k = CORRIDOR_HALF_WIDTH / near.dist;
+      state.pos.x = near.x + (state.pos.x - near.x) * k;
+      state.pos.z = near.z + (state.pos.z - near.z) * k;
+      scraped = true; // 협곡 벽에 닿음
+    }
+    const ceiling = Math.min(SURFACE_LIMIT, near.y + CORRIDOR_CEILING);
+    // 바위 충돌: 밀어내고 감속
+    const col = obstacleField.resolve(state.pos, HULL_RADIUS);
+    state.rockProximity = col.nearest;
+    const floor = seabedHeight(state.pos.x, state.pos.z) + SEABED_CLEARANCE;
+    if (state.pos.y < floor - 0.05 || state.pos.y > ceiling + 0.05) scraped = true; // 바닥/천장에 닿음
+    state.pos.y = Math.min(ceiling, Math.max(floor, state.pos.y));
+    // 부딪히면 감속 + 빨간 경고
+    if (col.hit || scraped) {
+      if (col.hit) state.speed *= 0.82;
+      else state.speed *= 0.97;
+      state.bump = 1;
+    }
+    state.bump = Math.max(0, state.bump - dt * 1.1);
+    state.verticalSpeed = (state.pos.y - prevY) / dt;
+
+    // 4) 체크포인트 통과
+    const t = coursePoints[state.target];
+    const dist = Math.hypot(t.x - state.pos.x, t.y - state.pos.y, t.z - state.pos.z);
+    if (dist < c.checkpointRadius) {
+      if (state.target >= FINISH_INDEX) {
+        state.finished = true;
+        state.finishTime = state.elapsed;
+      } else {
+        state.target++;
+        emphasize("lapTime");
+      }
+    }
+
+    // 5) 상대 파일럿
+    for (const o of state.opponents) {
+      o.progress = o.startOffset + o.speed * state.elapsed;
+      o.pos = pointAtDistance(o.progress, o.lateral);
+    }
+
+    // 6) 바이탈
+    const boost = state.boosting ? 1 : 0;
+    state.o2 = Math.max(0, state.o2 - dt * (0.22 + -state.pos.y * 0.006 + boost * 0.15));
+    state.heart += ((92 + state.speed * 0.9 + boost * 14) - state.heart) * Math.min(1, dt * 0.8);
+    state.battery = Math.max(0, state.battery - dt * (0.1 + boost * 0.25));
+    state.temp += ((36.5 + boost * 0.3) - state.temp) * Math.min(1, dt * 0.2);
+
+    // 7) 자동 강조 (시선 감지 대체)
+    const o2Step = Math.floor(state.o2 / 5) * 5;
+    if (o2Step < state.lastO2Step && state.o2 < 90) emphasize("o2");
+    state.lastO2Step = o2Step;
+    if (Math.abs(state.verticalSpeed) > 2.5) emphasize("depth");
+    const rank = rankOf(leaderboard());
+    if (rank !== state.lastRank) emphasize("position");
+    state.lastRank = rank;
+  },
+
+  /** 플레이어 기준 가장 가까운 후방 상대 (후방 접근 핀용) */
+  rearOpponent(maxDistance = 25): { pos: Vec3; distance: number } | null {
+    const playerProgress = progressOf(state.pos, state.target);
+    let best: { pos: Vec3; distance: number } | null = null;
+    for (const o of state.opponents) {
+      if (o.progress >= playerProgress) continue;
+      const d = Math.hypot(o.pos.x - state.pos.x, o.pos.y - state.pos.y, o.pos.z - state.pos.z);
+      if (d < maxDistance && (!best || d < best.distance)) best = { pos: o.pos, distance: d };
+    }
+    return best;
+  },
+
+  hudFrame(roll: number): HudFrame {
+    const c = raceConfig;
+    const t = coursePoints[state.target];
+    const nextDist = Math.hypot(t.x - state.pos.x, t.y - state.pos.y, t.z - state.pos.z);
+    const board = leaderboard();
+
+    const clearance = state.pos.y - seabedHeight(state.pos.x, state.pos.z);
+    let collision = Math.max(0, Math.min(1, (5 - clearance) / 3.5));
+    // 바위 근접(4m 이내) 또는 방금 부딪힘
+    collision = Math.max(collision, Math.max(0, Math.min(1, (4 - state.rockProximity) / 4)), state.bump);
+    for (const o of state.opponents) {
+      const d = Math.hypot(o.pos.x - state.pos.x, o.pos.y - state.pos.y, o.pos.z - state.pos.z);
+      collision = Math.max(collision, Math.max(0, Math.min(1, (4.5 - d) / 3.5)));
+    }
+    if (!state.running || state.finished || state.elapsed < 2.5) collision = 0;
+
+    const autoEmphasis = (Object.keys(state.emphasisUntil) as HudElementId[]).filter(
+      (id) => (state.emphasisUntil[id] ?? 0) > state.elapsed,
+    );
+
+    return {
+      speedKmh: state.speed * MS_TO_KMH,
+      depth: -state.pos.y,
+      o2: state.o2,
+      vital: { battery: state.battery, heart: state.heart, temp: state.temp },
+      lap: 1,
+      totalLaps: 1,
+      checkpoint: state.target - 1,
+      totalCheckpoints: TOTAL_CHECKPOINTS,
+      nextTurn: { distance: nextDist, type: turnTypeAt(state.target) },
+      lapTime: state.finished ? state.finishTime : state.elapsed,
+      bestTime: c.bestTime,
+      leaderboard: board,
+      collisionLevel: collision,
+      autoEmphasis,
+      angleShift: Math.abs(roll) > 15 || Math.abs(state.yawRate) > 45,
+    };
+  },
+};
+
+function leaderboard(): LeaderboardEntry[] {
+  const playerProgress = progressOf(state.pos, state.target);
+  const refSpeed = raceConfig.cruiseSpeed;
+  const rows: (LeaderboardEntry & { progress: number })[] = state.opponents.map((o) => ({
+    name: o.name,
+    progress: o.progress,
+    gap: -(o.progress - playerProgress) / refSpeed,
+  }));
+  rows.push({ name: "YOU", progress: playerProgress, gap: 0, isPlayer: true });
+  rows.sort((a, b) => b.progress - a.progress);
+  return rows.map(({ name, gap, isPlayer }) => ({ name, gap, isPlayer }));
+}
+
+function rankOf(board: LeaderboardEntry[]) {
+  return board.findIndex((e) => e.isPlayer) + 1;
+}
+
+race.reset();

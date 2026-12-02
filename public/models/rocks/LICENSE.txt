@@ -1,0 +1,2 @@
+Rock models from Poly Haven (https://polyhaven.com), licensed CC0 1.0 (public domain).
+rock_face_01, rock_face_02, rock_07, rock_09, namaqualand_cliff_01 — glTF, 1K textures.

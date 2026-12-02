@@ -1,26 +1,37 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * HUD 디자인 토큰 (Figma HUD 1:2070 기준)
+ *  - 수치: Chakra Petch Bold/Regular, #F8F8F8, 네온 글로우 0 0 3.92px #CFFF55
+ *  - 라벨: Roboto Condensed Regular, rgba(255,255,255,0.6)
+ *  - 체크포인트 강조: #CFFF55, 수심/O2 점: #62E9FC
+ */
+@theme {
+  --color-hud-neon: #cfff55;
+  --color-hud-white: #f8f8f8;
+  --color-hud-label: rgba(255, 255, 255, 0.6);
+  --color-hud-cyan: #62e9fc;
+  --color-hud-danger: #dd1f42;
+  --font-chakra: var(--nf-chakra), ui-sans-serif, sans-serif;
+  --font-label: var(--nf-roboto-condensed), ui-sans-serif, sans-serif;
+  --font-pin: var(--nf-bruno), ui-sans-serif, sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes hud-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
   }
 }
 
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* iOS Safari: 길게 누르기 메뉴, 텍스트 선택, 탭 하이라이트 방지 */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }

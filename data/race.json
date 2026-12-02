@@ -1,0 +1,16 @@
+{
+  "cruiseSpeed": 16.5,
+  "boostSpeed": 22.2,
+  "acceleration": 9,
+  "turnRateDeg": 75,
+  "pitchRateDeg": 50,
+  "maxPitchDeg": 35,
+  "checkpointRadius": 6,
+  "bestTime": 71.84,
+  "opponents": [
+    { "name": "Trident Core", "lapTime": 70.5, "startOffset": 24, "lateral": -4 },
+    { "name": "Mariana", "lapTime": 73.5, "startOffset": 12, "lateral": 5 },
+    { "name": "Thalassa", "lapTime": 76.5, "startOffset": -10, "lateral": -6 },
+    { "name": "Aequor", "lapTime": 80.0, "startOffset": -22, "lateral": 4 }
+  ]
+}
