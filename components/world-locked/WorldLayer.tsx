@@ -2,10 +2,10 @@
 
 import { useRef, useState } from "react";
 import { markers, raceConfig } from "@/lib/data";
-import { projectAzEl } from "@/lib/projection";
+import { cameraFov, projectAzEl } from "@/lib/projection";
 import { viewStore, wrapDeg } from "@/lib/orientation/viewStore";
 import { race } from "@/lib/race/raceStore";
-import { TOTAL_CHECKPOINTS, azElBetween, coursePoints } from "@/lib/race/course";
+import { TOTAL_CHECKPOINTS, azElBetween, coursePoints, gateNumber, nextGateIndex } from "@/lib/race/course";
 import { useRafLoop } from "@/lib/useRafLoop";
 import CheckpointRing from "./CheckpointRing";
 import SurfaceMarker from "./SurfaceMarker";
@@ -30,7 +30,8 @@ export default function WorldLayer() {
   const pinRef = useRef<HTMLDivElement>(null);
 
   // 내용이 바뀔 때만 리렌더 (위치는 rAF에서 직접 갱신)
-  const [target, setTarget] = useState(race.target);
+  // 다음 게이트 번호(1~5, 결승선 = 6). 링 안의 숫자가 바뀔 때만 리렌더
+  const [gateNo, setGateNo] = useState(() => gateNumber(nextGateIndex(race.target)));
   const [pin, setPin] = useState<{ stage: PinStage; text: string } | null>(null);
 
   useRafLoop(() => {
@@ -42,15 +43,17 @@ export default function WorldLayer() {
     const pos = race.pos;
     const u = Math.min(w / 940.8, h / 529.2);
 
-    if (race.target !== target) setTarget(race.target);
+    const gi = nextGateIndex(race.target);
+    const no = gateNumber(gi);
+    if (no !== gateNo) setGateNo(no);
 
     // 1) 다음 체크포인트 링
-    const cp = coursePoints[race.target];
+    const cp = coursePoints[gi];
     const ring = azElBetween(pos, cp);
     const rp = projectAzEl(ring.azimuth, ring.elevation, view, w, h);
     if (ringRef.current && ringIndRef.current) {
       if (rp.onScreen && !race.finished) {
-        const focal = h / 2 / Math.tan((70 / 2) * (Math.PI / 180));
+        const focal = h / 2 / Math.tan((cameraFov.value / 2) * (Math.PI / 180));
         const px = (RING_DIAMETER_M * focal) / Math.max(ring.distance, 1);
         const scale = Math.min(Math.max(px / (62.72 * u), 0.3), 9);
         ringRef.current.style.display = "";
@@ -107,7 +110,7 @@ export default function WorldLayer() {
   return (
     <div ref={layerRef} className="pointer-events-none absolute inset-0 overflow-hidden">
       <div ref={ringRef} className="absolute left-0 top-0" style={{ display: "none" }}>
-        <CheckpointRing index={target} total={TOTAL_CHECKPOINTS} />
+        <CheckpointRing index={gateNo} total={TOTAL_CHECKPOINTS} />
       </div>
       <div ref={ringIndRef} className="absolute left-0 top-0 will-change-transform" style={{ display: "none" }}>
         <OffscreenIndicator tone="neon" />

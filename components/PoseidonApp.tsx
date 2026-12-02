@@ -8,14 +8,18 @@ import { useDeviceOrientation } from "@/lib/orientation/useDeviceOrientation";
 import { useDragOrientation } from "@/lib/orientation/useDragOrientation";
 import { viewStore } from "@/lib/orientation/viewStore";
 import { race } from "@/lib/race/raceStore";
+import { TOTAL_CHECKPOINTS } from "@/lib/race/course";
+import { raceConfig } from "@/lib/data";
+import { cameraFov, CAMERA_FOV_DEG } from "@/lib/projection";
+import { sound } from "@/lib/audio";
 import { useRafLoop } from "@/lib/useRafLoop";
 import { DESIGN_H, DESIGN_W } from "@/lib/format";
 import type { AppPhase, InputMode } from "@/types/view";
 import WorldLayer from "./world-locked/WorldLayer";
 import HeadLayer from "./head-locked/HeadLayer";
-import StartScreen from "./screens/StartScreen";
+import { BriefingScreen, CompleteScreen, CourseScreen, CoverScreen, EndScreen, OverviewScreen } from "./screens/FlowScreens";
 import CountdownScreen from "./screens/CountdownScreen";
-import ResultScreen from "./screens/ResultScreen";
+import PauseMenu from "./screens/PauseMenu";
 import RotateOverlay from "./screens/RotateOverlay";
 import DebugPanel from "./debug/DebugPanel";
 
@@ -24,24 +28,34 @@ const PanoramaBackground = dynamic(() => import("./background/PanoramaBackground
   ssr: false,
 });
 
-/** Figma 1px의 화면 길이. 프레임(940.8×529.2)이 화면에 다 들어오도록(contain) 맞춘다 */
+/** Figma 1px의 화면 길이. HUD 프레임(940.8×529.2)이 화면에 다 들어오도록(contain) 맞춘다 */
 const ROOT_STYLE = {
   "--u": `min(100vw / ${DESIGN_W}, 100dvh / ${DESIGN_H})`,
 } as CSSProperties;
 
+/** 속도가 최고일 때 넓어지는 시야각(°) — 질주 체감 */
+const FOV_AT_MAX = CAMERA_FOV_DEG + 24;
+/** 더블 탭 판정 간격(ms) */
+const DOUBLE_TAP_MS = 320;
+
 /**
- * 앱 루트: 화면 흐름(phase) 상태 머신 + 입력 소스 관리 + 메인 rAF 루프.
+ * 앱 루트: 화면 흐름(phase) 상태 머신 + 입력 + 메인 rAF 루프 + 사운드.
  *
- *   idle → permission → countdown → racing → finished → (countdown)
+ *   cover → course → overview → briefing → countdown(HUD 위 3·2·1) → racing ⇄ paused → complete → end → cover
  *
- * 정면 보정은 별도 화면 없이 카운트다운 시작/출발 순간에 자동으로 한다.
- * 조종: 바라보는 방향으로 기체가 향한다. 화면을 누르고 있으면(데스크톱은 Space) 부스트.
- * 레이어 순서(아래 → 위): 배경 → world-locked → head-locked → 화면 전환 UI
+ * - 조종: 바라보는 방향(기기 기울기, 센서가 없으면 드래그)으로 기체가 향한다.
+ * - 스로틀: 화면(마우스 왼쪽)을 누르고 있으면 가속, 떼면 감속해 정지. 데스크톱은 Space/↑도 가능.
+ * - 체험 중 더블 탭: 홈으로 나가기 메뉴.
+ * - 소리: HUD 체험 중에는 배경 음악을 끄고 물살 효과음만, 그 외 화면에서는 배경 음악을 잔잔하게.
+ * 레이어 순서(아래 → 위): 배경 → world-locked → head-locked → 오버레이/화면 UI
  */
 export default function PoseidonApp() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [phase, setPhase] = useState<AppPhase>("idle");
+  const [phase, setPhase] = useState<AppPhase>("cover");
   const [mode, setMode] = useState<InputMode>("drag");
+  const [result, setResult] = useState({ time: 0, checkpoints: 0, distanceKm: 0, topKmh: 0 });
+
+  const inRace = phase === "countdown" || phase === "racing" || phase === "paused";
 
   const changeMode = useCallback((m: InputMode) => {
     viewStore.setMode(m);
@@ -50,17 +64,42 @@ export default function PoseidonApp() {
 
   // 입력 소스: 둘 다 viewStore만 갱신한다
   const fallbackToDrag = useCallback(() => changeMode("drag"), [changeMode]);
-  useDeviceOrientation(mode === "sensor" && phase !== "idle", fallbackToDrag);
-  useDragOrientation(rootRef, mode === "drag" && phase !== "idle");
+  useDeviceOrientation(mode === "sensor" && inRace, fallbackToDrag);
+  useDragOrientation(rootRef, mode === "drag" && inRace);
 
-  // 부스트: 센서 모드에서는 화면 누르기, 데스크톱은 Space / ↑
+  // 배경 음악: 체험 중이 아닐 때만
+  useEffect(() => {
+    sound.setBgm(!inRace);
+  }, [inRace]);
+
+  // 스로틀(누르고 있기) + 더블 탭 메뉴
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
-    const down = () => mode === "sensor" && race.setBoost(true);
-    const up = () => race.setBoost(false);
+    if (!root || phase !== "racing") return;
+    let lastTap = 0;
+    const isUi = (e: Event) => Boolean((e.target as Element | null)?.closest?.("button, input, a, [data-no-drag]"));
+    const down = (e: PointerEvent) => {
+      if (isUi(e)) return;
+      const now = performance.now();
+      if (now - lastTap < DOUBLE_TAP_MS) {
+        lastTap = 0;
+        race.pause();
+        setPhase("paused");
+        return;
+      }
+      lastTap = now;
+      race.setThrottle(true);
+    };
+    const up = () => race.setThrottle(false);
     const key = (e: KeyboardEvent) => {
-      if (e.code === "Space" || e.code === "ArrowUp") race.setBoost(e.type === "keydown");
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        race.setThrottle(e.type === "keydown");
+      }
+      if (e.code === "Escape" && e.type === "keydown") {
+        race.pause();
+        setPhase("paused");
+      }
     };
     root.addEventListener("pointerdown", down);
     window.addEventListener("pointerup", up);
@@ -73,31 +112,45 @@ export default function PoseidonApp() {
       window.removeEventListener("pointercancel", up);
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
+      race.setThrottle(false);
     };
-  }, [mode]);
+  }, [phase]);
 
-  // 메인 루프: 시야 보간 → 레이스 진행 → 종료 판정
+  // 메인 루프: 시야 보간 → 레이스 진행 → 속도감(시야각) → 효과음 → 종료 판정
   useRafLoop((dt) => {
+    // 개발용: window.__poseidon.autopilot(true) 이면 다음 경로 노드로 자동 조종
+    if (process.env.NODE_ENV !== "production" && (window as unknown as { __autopilot?: boolean }).__autopilot && phase === "racing") {
+      const t = race.autopilotTarget();
+      viewStore.setTarget(t.yaw, t.pitch);
+      race.setThrottle(true);
+    }
     viewStore.step();
     race.step(dt, viewStore.current);
-    if (phase === "racing" && race.finished) setPhase("finished");
+    const speed01 = race.displayKmh / raceConfig.maxSpeedKmh;
+    const targetFov = CAMERA_FOV_DEG + (FOV_AT_MAX - CAMERA_FOV_DEG) * Math.pow(speed01, 1.4);
+    cameraFov.value += (targetFov - cameraFov.value) * Math.min(1, dt * 4);
+    sound.updateRush(speed01, race.throttle, phase === "racing");
+    if (phase === "racing" && race.finished) {
+      const st = race.stats;
+      setResult({ time: race.finishTime, checkpoints: st.gatesPassed, distanceKm: st.distanceKm, topKmh: st.topKmh });
+      setPhase("complete");
+    }
   });
 
-  // 시작 버튼: 권한 요청과 전체화면은 반드시 이 핸들러 안에서 (iOS 사용자 제스처 제약)
-  const handleStart = () => {
+  // 표지 터치: 권한 요청·전체화면·소리 잠금 해제는 반드시 이 탭 핸들러 안에서 (iOS 제약)
+  const handleCoverTap = () => {
+    sound.unlock();
     requestFullscreen(rootRef.current ?? undefined);
-    setPhase("permission");
-    requestOrientationPermission().then((result) => {
-      changeMode(result === "granted" ? "sensor" : "drag");
-      beginCountdown();
-    });
+    setPhase("course");
+    requestOrientationPermission().then((r) => changeMode(r === "granted" ? "sensor" : "drag"));
   };
 
-  const beginCountdown = () => {
+  const beginCountdown = useCallback(() => {
     race.reset();
+    cameraFov.value = CAMERA_FOV_DEG;
     viewStore.calibrate();
     setPhase("countdown");
-  };
+  }, []);
 
   const handleGo = useCallback(() => {
     // 출발 순간 바라보는 방향 = 코스 정면
@@ -106,19 +159,45 @@ export default function PoseidonApp() {
     setPhase("racing");
   }, []);
 
-  const hudVisible = phase === "countdown" || phase === "racing" || phase === "paused";
+  const goHome = useCallback(() => {
+    race.reset();
+    cameraFov.value = CAMERA_FOV_DEG;
+    setPhase("cover");
+  }, []);
 
   return (
     <div ref={rootRef} className="fixed inset-0 touch-none overflow-hidden bg-black" style={ROOT_STYLE}>
       <PanoramaBackground />
-      {hudVisible && <WorldLayer />}
-      {hudVisible && <HeadLayer />}
+      {inRace && <WorldLayer />}
+      {inRace && <HeadLayer />}
 
-      {phase === "idle" && <StartScreen onStart={handleStart} />}
+      {phase === "cover" && <CoverScreen onStart={handleCoverTap} />}
+      {phase === "course" && <CourseScreen onNext={() => setPhase("overview")} onBack={() => setPhase("cover")} />}
+      {phase === "overview" && <OverviewScreen onNext={() => setPhase("briefing")} onBack={() => setPhase("course")} />}
+      {phase === "briefing" && <BriefingScreen onNext={beginCountdown} onBack={() => setPhase("overview")} />}
       {phase === "countdown" && <CountdownScreen onDone={handleGo} />}
-      {phase === "finished" && <ResultScreen onRestart={beginCountdown} />}
+      {phase === "paused" && (
+        <PauseMenu
+          onResume={() => {
+            race.start();
+            setPhase("racing");
+          }}
+          onHome={goHome}
+        />
+      )}
+      {phase === "complete" && (
+        <CompleteScreen
+          time={result.time}
+          checkpoints={result.checkpoints}
+          total={TOTAL_CHECKPOINTS}
+          distanceKm={result.distanceKm}
+          topKmh={result.topKmh}
+          onNext={() => setPhase("end")}
+        />
+      )}
+      {phase === "end" && <EndScreen onDone={goHome} />}
 
-      {phase !== "idle" && <DebugPanel mode={mode} onModeChange={changeMode} />}
+      {inRace && <DebugPanel mode={mode} onModeChange={changeMode} />}
       <RotateOverlay />
     </div>
   );

@@ -75,7 +75,7 @@ components/
   background/           [배경] 실시간 3D 수중 협곡·동굴 (실사 스캔 바위 + 커스틱/빛줄기/부유물/물살, three.js)
   world-locked/         [공간 고정] 체크포인트 링, 수면 마커, 시야 밖 인디케이터, 후방 파일럿 핀
   head-locked/          [시야 고정] Figma HUD: Vital, Depth/O2, Lap/Next Turn, 속도계, 랩타임, 순위표, 수평계, 바이저, 기체
-  screens/              시작 / 카운트다운 / 결과 / 세로 모드 안내
+  screens/              Figma "HUD 이외 UI": 표지·코스·브리핑·조작 안내·3·2·1·완주·종료, 일시정지 메뉴
   debug/                시연자용 디버그 패널 (우상단 모서리 3번 탭)
 lib/
   orientation/          센서·드래그 입력 → viewStore(yaw/pitch/roll)
@@ -86,16 +86,19 @@ types/                  데이터 타입
 data/                   course.json, race.json, markers.json
 public/figma/hud/       Figma에서 내려받은 HUD 에셋
 public/models/rocks/    실사 스캔 바위 모델 (Poly Haven, CC0)
+public/figma/ui/        HUD 이외 UI 에셋 (배경, 코스 지도, 로고)
+public/audio/bgm.mp3    배경 음악 (원본 wav에서 128kbps로 변환)
 ```
 
 ## 조작과 흐름
 
-시작 → (권한·전체화면) → 카운트다운 3-2-1 → 레이스 → 결과 → 다시 시작
+표지(터치) → 코스 지도 → 코스 브리핑 → 조작 안내 → 3·2·1 → 레이스 → 완주 → 종료 → 표지
 
 - **조종**: iPad를 들고 가고 싶은 방향을 바라보면 기체가 그쪽으로 향합니다(위/아래도 가능).
   센서가 없으면 화면을 드래그해 시야를 돌립니다.
-- **부스트**: 화면을 누르고 있기 (데스크톱: Space 또는 ↑)
-- 체크포인트 링 5개를 순서대로 통과한 뒤 출발선(S/F)으로 돌아오면 완주입니다.
+- **가속**: 화면(마우스 왼쪽)을 누르고 있는 동안 가속, 떼면 감속해 멈춥니다. 데스크톱은 Space 또는 ↑도 가능.
+- **메뉴**: 체험 중 화면을 더블 탭(데스크톱 Esc)하면 계속하기/홈으로 메뉴가 뜹니다.
+- 체크포인트 링 5개 안을 순서대로 통과한 뒤 출발선(S/F)으로 돌아오면 완주입니다.
 
 ## 디버그 패널
 

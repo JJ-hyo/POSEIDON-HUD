@@ -25,6 +25,7 @@ export default function DebugPanel({
     if (!autopilot) return;
     const t = race.autopilotTarget();
     viewStore.setTarget(t.yaw, t.pitch);
+    race.setThrottle(true); // 자동 조종 중에는 스로틀도 계속 누름
   });
   const taps = useRef<number[]>([]);
   const statsRef = useRef<HTMLPreElement>(null);

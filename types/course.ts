@@ -4,7 +4,9 @@
  * lib/race/course.ts가 이를 월드 좌표(m)로 변환한다. (mapScale m/px)
  */
 export interface CourseCheckpoint {
-  id: string; // "S" | "1" ~ "5" | "F"
+  id: string; // "S" | "1" ~ "5" | "F" | "W1"… (경로 보조점)
+  /** false면 링이 없는 경로 보조점(급커브를 둥글게). 생략 = 게이트 */
+  gate?: boolean;
   km: number; // 실제 코스 거리(참고용)
   ringDepth: number; // m (음수 = 수면 아래)
   seabed: number; // m

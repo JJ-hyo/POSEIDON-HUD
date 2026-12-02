@@ -33,10 +33,27 @@ function buildPoints(): Vec3[] {
   return raw.map((p) => ({ x: p.x * cos - p.z * sin, y: p.y, z: p.x * sin + p.z * cos }));
 }
 
-/** 0 = S, 1~5 = CP, 6 = F(= S 위치) */
+/** 경로 노드: 0 = S, 마지막 = F(= S 위치). 중간에 게이트(링)와 보조점(gate:false)이 섞여 있다 */
 export const coursePoints: Vec3[] = buildPoints();
-export const TOTAL_CHECKPOINTS = coursePoints.length - 2; // S, F 제외 = 5
 export const FINISH_INDEX = coursePoints.length - 1;
+/** 노드가 링을 통과해야 하는 게이트인지 (S 제외, F는 결승선이라 게이트) */
+export const isGate: boolean[] = course.checkpoints.map((c, i) => i > 0 && c.gate !== false);
+/** 결승선을 뺀 체크포인트(링) 개수 = 5 */
+export const TOTAL_CHECKPOINTS = isGate.filter((g, i) => g && i < FINISH_INDEX).length;
+
+/** 노드 index → 게이트 번호(1~5, 결승선은 TOTAL+1). 보조점이면 0 */
+export function gateNumber(index: number): number {
+  if (!isGate[index]) return 0;
+  let n = 0;
+  for (let i = 1; i <= index; i++) if (isGate[i]) n++;
+  return n;
+}
+
+/** from(포함) 이후 첫 게이트 노드 index */
+export function nextGateIndex(from: number): number {
+  for (let i = Math.max(1, from); i < coursePoints.length; i++) if (isGate[i]) return i;
+  return FINISH_INDEX;
+}
 
 /** 각 구간(i-1 → i)의 길이와 누적 거리 */
 export const segmentLengths: number[] = coursePoints.map((p, i) =>

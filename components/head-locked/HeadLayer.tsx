@@ -11,6 +11,7 @@ import VitalBar from "./VitalBar";
 import StatusIndicators from "./StatusIndicators";
 import RaceMetrics from "./RaceMetrics";
 import AngleGuide from "./AngleGuide";
+import ArGuide from "./ArGuide";
 import Speedometer from "./Speedometer";
 import LapTimes from "./LapTimes";
 import Leaderboard from "./Leaderboard";
@@ -50,6 +51,7 @@ export default function HeadLayer() {
     <div className="pointer-events-none absolute inset-0 select-none">
       <VisorFrame />
       <DesignFrame>
+        <ArGuide bearing={frame.guideBearing} />
         <AngleGuide expanded={frame.angleShift} />
         <Speedometer speed={frame.speedKmh} />
         <VitalBar vital={frame.vital} emphasized={isEmphasized("vital")} onTap={emphasize} />

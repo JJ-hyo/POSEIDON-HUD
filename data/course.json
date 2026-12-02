@@ -4,12 +4,88 @@
   "direction": "Anticlockwise · S → CP1 … CP5 → F",
   "mapScale": 1.0,
   "checkpoints": [
-    { "id": "S", "km": 0.0, "ringDepth": -5, "seabed": -28, "note": "Start · near surface", "mapX": 553, "mapY": 312 },
-    { "id": "1", "km": 1.14, "ringDepth": -6, "seabed": -13, "note": "Inner bay · shallowest", "mapX": 408, "mapY": 408 },
-    { "id": "2", "km": 2.05, "ringDepth": -8, "seabed": -15, "note": "Bugibba side", "mapX": 548, "mapY": 397 },
-    { "id": "3", "km": 3.52, "ringDepth": -15, "seabed": -32, "note": "Off Qawra · descend", "mapX": 762, "mapY": 283 },
-    { "id": "4", "km": 4.49, "ringDepth": -25, "seabed": -44, "note": "Qawra Point · deepest CP", "mapX": 896, "mapY": 182 },
-    { "id": "5", "km": 5.93, "ringDepth": -18, "seabed": -42, "note": "St Paul's Islands · climb", "mapX": 667, "mapY": 90 },
-    { "id": "F", "km": 7.35, "ringDepth": -5, "seabed": -28, "note": "Finish", "mapX": 553, "mapY": 312 }
+    {
+      "id": "S",
+      "km": 0.0,
+      "ringDepth": -5,
+      "seabed": -28,
+      "note": "Start · near surface",
+      "mapX": 553,
+      "mapY": 312
+    },
+    {
+      "id": "W1",
+      "gate": false,
+      "km": 0.9,
+      "ringDepth": -6,
+      "seabed": -13,
+      "note": "Waypoint · Gate 1 tip (route rounding)",
+      "mapX": 412,
+      "mapY": 410
+    },
+    {
+      "id": "1",
+      "km": 1.14,
+      "ringDepth": -7,
+      "seabed": -14,
+      "note": "Inner bay · shallowest",
+      "mapX": 468,
+      "mapY": 421
+    },
+    {
+      "id": "2",
+      "km": 2.05,
+      "ringDepth": -8,
+      "seabed": -15,
+      "note": "Bugibba side",
+      "mapX": 560,
+      "mapY": 398
+    },
+    {
+      "id": "3",
+      "km": 3.52,
+      "ringDepth": -15,
+      "seabed": -32,
+      "note": "Off Qawra · descend",
+      "mapX": 762,
+      "mapY": 283
+    },
+    {
+      "id": "W2",
+      "gate": false,
+      "km": 4.3,
+      "ringDepth": -24,
+      "seabed": -44,
+      "note": "Waypoint · Gate 4 tip (route rounding)",
+      "mapX": 896,
+      "mapY": 182
+    },
+    {
+      "id": "4",
+      "km": 4.49,
+      "ringDepth": -25,
+      "seabed": -44,
+      "note": "Qawra Point · deepest CP",
+      "mapX": 836,
+      "mapY": 166
+    },
+    {
+      "id": "5",
+      "km": 5.93,
+      "ringDepth": -18,
+      "seabed": -42,
+      "note": "St Paul's Islands · climb",
+      "mapX": 667,
+      "mapY": 90
+    },
+    {
+      "id": "F",
+      "km": 7.35,
+      "ringDepth": -5,
+      "seabed": -28,
+      "note": "Finish",
+      "mapX": 553,
+      "mapY": 312
+    }
   ]
 }

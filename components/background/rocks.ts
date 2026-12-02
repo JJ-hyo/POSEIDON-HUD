@@ -14,7 +14,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptSimplifier } from "meshoptimizer";
-import { coursePoints, seabedHeight } from "@/lib/race/course";
+import { coursePoints, isGate, seabedHeight } from "@/lib/race/course";
 import { obstacleField } from "@/lib/race/obstacles";
 
 /**
@@ -56,10 +56,12 @@ interface Proto {
 /** 통로 반폭(m) — raceStore의 CORRIDOR_HALF_WIDTH보다 약간 넓게 */
 const PASSAGE = 13;
 const STEP = 16;
+/** 통로 안 장애물(큰 돌) 배치 비율 */
+const OBSTACLE_DENSITY = 0.8;
 /** 몇 STEP을 하나의 그리기 묶음(chunk)으로 할지 */
 const CHUNK_STEPS = 4;
-/** 동굴 천장을 덮을 구간(구간 i = CP(i-1) → CP(i)) */
-const CAVE_SEGMENTS = new Set([4, 5]);
+/** 동굴 천장을 덮을 구간(구간 i = 노드(i-1) → 노드(i)) */
+const CAVE_SEGMENTS = new Set([5, 6, 7]); // G3→W2→G4→G5 (깊은 구간)
 /** 이 거리 밖의 바위는 그리지 않음 (안개로 어차피 안 보임) */
 export const ROCK_CULL_DISTANCE = 120;
 
@@ -100,6 +102,12 @@ export async function buildRockField(
 
       const material = (mesh.material as MeshStandardMaterial).clone();
       material.envMapIntensity = 0;
+      // 스캔의 ARM 텍스처(R=AO)로 틈새 그림자를 살려 입체감을 높인다
+      if (material.roughnessMap && !material.aoMap) {
+        material.aoMap = material.roughnessMap;
+        material.aoMapIntensity = 1;
+      }
+      material.normalScale?.set(1.4, 1.4);
       causticPatch(material);
       protos[key] = { geometry, material, box: geometry.boundingBox!.clone() };
     }),
@@ -167,7 +175,7 @@ export async function buildRockField(
           const x = cx + nx * lat + dx * along;
           const z = cz + nz * lat + dz * along;
           // 급커브에서 다른 구간 통로를 막지 않도록
-          if (distToCourse(x, z) < PASSAGE + size * 0.25) continue;
+          if (distToCourse(x, z) < PASSAGE + size * 0.4) continue;
           let y = seabedHeight(x, z) - 1.5;
           const top = cy + 10 + rand() * 6;
           let guard = 0;
@@ -192,9 +200,12 @@ export async function buildRockField(
       // 3) 바닥: 큰 돌(face2, 2~6m) + 잔돌
       const boulders = 1 + Math.floor(rand() * 3);
       for (let s = 0; s < boulders; s++) {
+        if (rand() > OBSTACLE_DENSITY) continue; // 장애물 80%만 배치
         const lat = (rand() - 0.5) * PASSAGE * 2;
         const x = cx + nx * lat + dx * (rand() - 0.5) * STEP;
         const z = cz + nz * lat + dz * (rand() - 0.5) * STEP;
+        // 레이싱 라인(중심 ±5m)과 게이트 주변 25m는 비워 둔다 → 길을 막지 않음
+        if (distToCourse(x, z) < 5 || nearGate(x, z, 25)) continue;
         add("face2", x, seabedHeight(x, z) - 0.6, z, 0.8 + rand() * 1.4);
       }
       const pebbles = 4 + Math.floor(rand() * 5);
@@ -262,6 +273,11 @@ function simplify(geometry: BufferGeometry, keep: number): BufferGeometry {
   const [simplified] = MeshoptSimplifier.simplify(indices, posAttr.array, 3, target, 1);
   geometry.setIndex(new BufferAttribute(simplified, 1));
   return geometry;
+}
+
+/** 게이트(링) 근처인지 */
+function nearGate(x: number, z: number, r: number): boolean {
+  return coursePoints.some((p, i) => isGate[i] && Math.hypot(x - p.x, z - p.z) < r);
 }
 
 /** 점(x,z)에서 코스 중심선(모든 구간)까지의 수평 거리 */

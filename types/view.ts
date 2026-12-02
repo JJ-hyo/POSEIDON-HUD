@@ -13,11 +13,14 @@ export interface ViewOrientation {
 
 export type InputMode = "sensor" | "drag";
 
+/** 화면 흐름 (Figma "HUD 이외 UI" 순서) */
 export type AppPhase =
-  | "idle"
-  | "permission"
-  | "calibrating"
-  | "countdown"
+  | "cover" // 표지: 터치하면 시작 (권한·전체화면·소리 잠금 해제)
+  | "course" // YOUR RACE COURSE
+  | "overview" // 코스 브리핑
+  | "briefing" // 조작 안내 01·02·03
+  | "countdown" // HUD 위 3·2·1
   | "racing"
-  | "paused"
-  | "finished";
+  | "paused" // 더블 탭 메뉴
+  | "complete" // 완주 기록
+  | "end"; // THANK YOU, PILOT.

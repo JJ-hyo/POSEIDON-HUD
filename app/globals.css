@@ -15,6 +15,20 @@
   --font-chakra: var(--nf-chakra), ui-sans-serif, sans-serif;
   --font-label: var(--nf-roboto-condensed), ui-sans-serif, sans-serif;
   --font-pin: var(--nf-bruno), ui-sans-serif, sans-serif;
+  --font-kr: "Pretendard Variable", Pretendard, ui-sans-serif, sans-serif;
+  /* HUD 이외 UI (Figma 15:3327) */
+  --color-ui-cyan: #47e4fa;
+  --color-ui-text: #e8e8e8;
+  --color-ui-sub: #a7b0b8;
+}
+
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes hud-blink {

@@ -1,4 +1,5 @@
 import type { InputMode, ViewOrientation } from "@/types/view";
+import { screenAngleFix } from "./sensorToView";
 
 /**
  * 시야 방향 저장소 (React state가 아닌 모듈 단위 mutable 값).
@@ -16,6 +17,7 @@ const current: ViewOrientation = { yaw: 0, pitch: 0, roll: 0 };
 /** 보정 시점의 센서 yaw. 이후 센서 yaw에서 빼서 "정면 = 0°"로 만든다 */
 let yawOffset = 0;
 let lastRawSensorYaw = 0;
+let lastRawSensorRoll = 0;
 let mode: InputMode = "drag";
 
 /** -180 ~ 180 으로 정규화 */
@@ -35,6 +37,7 @@ export const viewStore = {
   /** 센서 입력: 보정 오프셋을 적용해 target 갱신 */
   setFromSensor(raw: ViewOrientation) {
     lastRawSensorYaw = raw.yaw;
+    lastRawSensorRoll = raw.roll;
     target.yaw = wrapDeg(raw.yaw - yawOffset);
     target.pitch = raw.pitch;
     target.roll = raw.roll;
@@ -57,6 +60,10 @@ export const viewStore = {
   /** 현재 바라보는 방향을 레이스 정면(yaw 0)으로 설정 */
   calibrate() {
     if (mode === "sensor") {
+      // 보정 순간엔 iPad를 수평으로 들고 있으므로 roll ≈ 0이어야 한다.
+      // 90° 가까이 기울어 보이면 화면 각도 보고가 어긋난 것 → 90° 단위로 바로잡는다.
+      const snap = Math.round(lastRawSensorRoll / 90) * 90;
+      if (snap !== 0) screenAngleFix.value = wrapDeg(screenAngleFix.value - snap);
       yawOffset = lastRawSensorYaw;
       target.yaw = 0;
     } else {

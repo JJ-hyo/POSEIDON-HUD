@@ -14,9 +14,14 @@ export interface OpponentConfig {
 }
 
 export interface RaceConfig {
-  cruiseSpeed: number; // m/s
-  boostSpeed: number; // m/s
-  acceleration: number; // m/s²
+  /** HUD에 보이는 최고 속도(km/h) */
+  maxSpeedKmh: number;
+  /** 체감 속도 배율: 실제 월드 이동 속도 = 표시 속도 × speedFeel (익스트림 스포츠 체감) */
+  speedFeel: number;
+  /** 누르고 있을 때 표시 속도 상승률(km/h/s, 저속일수록 빠르게 붙음) */
+  throttleAccelKmh: number;
+  /** 손을 떼면 표시 속도 감소율(km/h/s) → 정지 */
+  releaseDecelKmh: number;
   turnRateDeg: number; // °/s
   pitchRateDeg: number; // °/s
   maxPitchDeg: number;
@@ -64,4 +69,6 @@ export interface HudFrame {
   autoEmphasis: HudElementId[];
   /** 급격한 기울기/회전 중 → Dynamic Angle Guide 확대 */
   angleShift: boolean;
+  /** 다음 게이트까지의 상대 방위(°, 오른쪽 +) — AR 가이드 라인 방향용 */
+  guideBearing: number;
 }

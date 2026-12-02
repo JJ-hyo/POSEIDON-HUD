@@ -48,3 +48,6 @@ certificates/
 /.agents/
 /.claude/skills/
 /skills-lock.json
+
+# original music master (compressed copy lives in public/audio/bgm.mp3)
+/*.wav

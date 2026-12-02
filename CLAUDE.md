@@ -67,10 +67,15 @@
 
 - `/data` 폴더에 로컬 JSON 파일로 관리한다. 외부 API/DB 연동 없음.
 - **레이스는 사용자가 직접 조종한다** (타임라인 재생 아님). 바라보는 방향으로 기체가 향하고,
-  화면을 누르고 있으면(데스크톱은 Space) 부스트. HUD 수치는 `lib/race/raceStore.ts` 시뮬레이션 결과에서 계산한다.
-- `course.json`: 코스 맵(Figma "MAP 참고") 체크포인트의 맵 픽셀 좌표·링 수심·해저 수심.
+  화면(마우스 왼쪽)을 누르고 있는 동안 가속, 떼면 감속해 정지(데스크톱은 Space도 가능).
+  HUD 표시 최고 속도는 82km/h지만 월드 이동은 `speedFeel`(2.2)배 빨라 익스트림 스포츠 체감을 낸다.
+  속도가 붙으면 시야각이 넓어진다(`lib/projection.ts`의 `cameraFov`, 배경·마커가 같은 값 사용).
+  HUD 수치는 `lib/race/raceStore.ts` 시뮬레이션 결과에서 계산한다.
+- `course.json`: 코스 맵(Figma "MAP 참고") 경로 노드의 맵 픽셀 좌표·링 수심·해저 수심.
+  `gate: false` 노드는 링 없는 경로 보조점 — 반도 끝 급커브를 보조점에서 돌게 해서,
+  링을 통과한 직후 다음 링이 뒤(180°)가 아니라 앞쪽에 보이게 한다(사용자 요청).
   `lib/race/course.ts`가 월드 좌표(m)로 변환하며, 해저 지형(`seabedHeight`)도 여기서 만든다.
-- `race.json`: 순항/부스트 속도, 회전 속도, 체크포인트 반경, 베스트 타임, 상대 파일럿(랩타임·출발 위치).
+- `race.json`: 최고 표시 속도, 체감 배율, 가속/감속, 회전 속도, 체크포인트 반경, 베스트 타임, 상대 파일럿.
 - `markers.json`: 방위각/고도각만으로 정의되는 고정 방향 마커(수면 등).
   체크포인트처럼 위치가 있는 world-locked 대상은 플레이어 위치 → 대상 위치로 방위각/고도각을 구해 투영한다.
 - 데이터 스키마가 바뀌면 `/data`의 JSON과 이를 읽는 타입(`types/`)을 함께 갱신한다.
@@ -103,11 +108,24 @@
   성능: 로드 시 meshoptimizer로 폴리곤 축소, 구간(chunk)×모델마다 InstancedMesh 하나, 먼 구간은 숨김.
 - 플레이어는 협곡 통로 밖으로 나갈 수 없다(`raceStore`의 CORRIDOR_HALF_WIDTH/CEILING).
   바위에 부딪히면 밀려나고 감속하며 충돌 경고가 뜬다(`lib/race/obstacles.ts`, 바위마다 OBB 근사).
-- 체크포인트 뒤 AR 쉐브론(삼각형 가이드)과 상대 기체의 빛 구슬은 사용자가 제거를 요청했다. 다시 넣지 않는다.
+- 체크포인트 뒤 작은 AR 쉐브론과 상대 기체의 빛 구슬은 사용자가 제거를 요청했다. 다시 넣지 않는다.
+- 통로 안 장애물(큰 돌)은 80%만 배치하고, 레이싱 라인(±5m)과 게이트 주변 25m는 비워 둔다.
 - 체크포인트는 링 안(반경 `race.json`의 checkpointRadius = 6m)을 지나가야 통과. 링 화면 크기도 이 반경 기준.
 - 협곡 벽·바닥·천장·바위에 닿으면 빨간 충돌 경고(CollisionEdge).
 - 기포: 실제 수중 기포처럼 대부분 작고 가끔 큰 것, 줄기(stream)로 모여 지그재그로 떠오름, 은빛 반사광·얇은 테두리(가산 블렌딩·반짝임 없음). 과장된 "반짝이 링"은 가짜 같다고 거부됨.
-- 개발 모드에서는 `window.__poseidon`(renderer, scene, race, viewStore)으로 성능·위치를 디버깅할 수 있다.
+- 개발 모드에서는 `window.__poseidon`(renderer, scene, race, viewStore, coursePoints, autopilot)으로 성능·위치를 디버깅할 수 있다.
+  `window.__poseidon.autopilot(true)`이면 코스를 자동으로 돈다(완주 테스트용).
 - 정면 보정 화면은 없다. 카운트다운 시작과 출발 순간에 자동으로 `viewStore.calibrate()`.
+  iPad에서 시야가 90° 돌아가는 문제: `window.orientation`을 우선 사용하고, 보정 순간 수평 기준 roll이
+  90°에 가까우면 `screenAngleFix`로 90° 단위 자동 보정.
+- **화면 흐름은 Figma "HUD 이외 UI · iPad Pro 12.9"(섹션 32:628) 그대로**:
+  표지(터치) → 코스 지도 → 코스 브리핑 → 조작 안내 01·02·03 → HUD 위 3·2·1 오버레이 → 완주 → 종료.
+  `components/screens/FlowScreens.tsx`, 공통 요소 `UiKit.tsx`(1366×1024 기준 `s()`), 에셋 `public/figma/ui/`.
+  코스 지도에는 Figma 디더링 셰이더(WebGPU + HTML-in-Canvas, iPad Safari 미지원)가 있어 Figma에서 내보낸 이미지로 대체.
+  체험 중 더블 탭(데스크톱 Esc) → 일시정지 메뉴(계속하기/홈으로).
+- AR 가이드 라인: Figma "가이드 라인 백터"(흰색→#CFFF55 레일)를 HUD에 그대로 두고 다음 게이트 방향으로 휘게 한다
+  (`head-locked/ArGuide.tsx`). 예전에 지운 "체크포인트 뒤 작은 삼각형 쉐브론"과는 다른 요소.
+- 소리(`lib/audio.ts`): 배경 음악 `public/audio/bgm.mp3`(원본 wav는 루트, git 제외)는 HUD 체험 중엔 끄고 나머지 화면에서 잔잔하게.
+  물살 효과음은 Web Audio로 실시간 합성(속도·가속에 반응). iOS는 표지 터치에서 소리 잠금 해제.
 - 확정된 설계 결정: 코스 맵(ST PAUL'S BAY, CP 5개 + S/F) 기준, LAP 1/1,
   "시선 감지" 강조 = 레이스 상황 자동 강조(O2 감소, 급상승·하강, 순위 변동, CP 통과) + 탭 시 3초.

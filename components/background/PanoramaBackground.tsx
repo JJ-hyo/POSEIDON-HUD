@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import {
+  ACESFilmicToneMapping,
   AdditiveBlending,
   BackSide,
   BufferAttribute,
@@ -26,7 +27,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { CAMERA_FOV_DEG, viewToQuaternion } from "@/lib/projection";
+import { CAMERA_FOV_DEG, cameraFov, viewToQuaternion } from "@/lib/projection";
 import { viewStore } from "@/lib/orientation/viewStore";
 import { race } from "@/lib/race/raceStore";
 import { coursePoints, seabedHeight } from "@/lib/race/course";
@@ -46,7 +47,7 @@ import { buildRockField, ROCK_CULL_DISTANCE, type RockField } from "./rocks";
 
 const FOG_DENSITY = 0.021;
 /** 수평 방향 물빛(선형 색). 안개·원경이 이 색으로 녹아든다 */
-const WATER = new Color().setRGB(0.004, 0.03, 0.085);
+const WATER = new Color().setRGB(0.008, 0.055, 0.14);
 const SEABED_TEX_BASE = "/models/rocks/rock_face_01/textures/rock_face_01";
 
 /** 커스틱(수면 굴절 빛 무늬) GLSL — 해저와 바위 재질이 같이 쓴다 */
@@ -74,20 +75,23 @@ export default function PanoramaBackground() {
     const renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
     renderer.outputColorSpace = SRGBColorSpace;
+    // 필름 톤매핑: 밝은 빛줄기·커스틱이 하얗게 날아가지 않고, 어두운 바위도 디테일이 살아 실사 느낌
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.45;
     container.appendChild(renderer.domElement);
 
     const scene = new Scene();
     if (process.env.NODE_ENV !== "production") {
       // 개발용: 콘솔에서 성능 확인 (window.__poseidon.renderer.info)
-      (window as unknown as { __poseidon?: object }).__poseidon = { renderer, scene, race, viewStore, coursePoints };
+      (window as unknown as { __poseidon?: object }).__poseidon = { renderer, scene, race, viewStore, coursePoints, autopilot: (on: boolean) => ((window as unknown as { __autopilot?: boolean }).__autopilot = on) };
     }
     scene.fog = new FogExp2(WATER.clone(), FOG_DENSITY);
     scene.background = WATER.clone();
     const camera = new PerspectiveCamera(CAMERA_FOV_DEG, 1, 0.1, ROCK_CULL_DISTANCE + 60);
 
     // 조명: 위에서 내려오는 차가운 빛 + 아래는 거의 검정
-    scene.add(new HemisphereLight("#4f9fd8", "#01040a", 1.1));
-    const sun = new DirectionalLight("#bfe6ff", 2.2);
+    scene.add(new HemisphereLight("#5fb2e6", "#031018", 1.7));
+    const sun = new DirectionalLight("#cdeeff", 3.2);
     sun.position.set(0.2, 1, 0.35);
     scene.add(sun);
 
@@ -132,6 +136,7 @@ export default function PanoramaBackground() {
               col += vec3(0.6, 0.85, 1.0) * sunSpot * 1.6 * shimmer;
               col += vec3(0.04, 0.1, 0.14) * shimmer * smoothstep(0.6, 1.0, d.y);
               gl_FragColor = vec4(col * uDepthDim, 1.0);
+              #include <tonemapping_fragment>
               #include <colorspace_fragment>
             }`,
         }),
@@ -161,7 +166,7 @@ export default function PanoramaBackground() {
             `#include <emissivemap_fragment>
             float upFacing = clamp(vCNormal.y, 0.0, 1.0);
             float depthFade = clamp(1.0 + vCWorld.y / 45.0, 0.15, 1.0);
-            totalEmissiveRadiance += vec3(0.25, 0.55, 0.7) * causticPattern(vCWorld.xz * 0.16, uTime) * upFacing * depthFade * 0.55;`,
+            totalEmissiveRadiance += vec3(0.25, 0.55, 0.7) * causticPattern(vCWorld.xz * 0.16, uTime) * upFacing * depthFade * 0.85;`,
           );
       };
     };
@@ -267,28 +272,32 @@ export default function PanoramaBackground() {
         depthWrite: false,
         blending: AdditiveBlending,
         side: DoubleSide,
-        uniforms: { uTime: timeUniform },
+        uniforms: { uTime: timeUniform, uIntensity: { value: 1 } },
         vertexShader: /* glsl */ `
           varying vec2 vUv;
           void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: /* glsl */ `
           uniform float uTime;
+          uniform float uIntensity;
           varying vec2 vUv;
           void main() {
             float edge = smoothstep(0.0, 0.5, vUv.x) * smoothstep(1.0, 0.5, vUv.x);
             float fall = pow(vUv.y, 1.4);
             float flicker = 0.7 + 0.3 * sin(uTime * 0.7 + vUv.x * 6.0);
-            gl_FragColor = vec4(vec3(0.45, 0.75, 1.0) * edge * fall * flicker * 0.2, 1.0);
+            gl_FragColor = vec4(vec3(0.5, 0.8, 1.0) * edge * fall * flicker * 0.32 * uIntensity, 1.0);
           }`,
       }),
     );
     const rayGeo = track(new PlaneGeometry(7, 80));
-    const rays: { mesh: Mesh; ox: number; oz: number; phase: number }[] = [];
+    // 빛줄기마다 세기를 따로: 수면 물결에 따라 랜덤하게 켜졌다 꺼지며 일렁이도록
+    const rays: { mesh: Mesh; ox: number; oz: number; phase: number; mat: ShaderMaterial; speed: number }[] = [];
     for (let i = 0; i < RAYS; i++) {
-      const mesh = new Mesh(rayGeo, rayMat);
+      const mat = track(rayMat.clone());
+      mat.uniforms.uTime = timeUniform;
+      const mesh = new Mesh(rayGeo, mat);
       mesh.frustumCulled = false;
       scene.add(mesh);
-      rays.push({ mesh, ox: rand() * RAY_CELL * 3, oz: rand() * RAY_CELL * 3, phase: rand() * 6 });
+      rays.push({ mesh, mat, ox: rand() * RAY_CELL * 3, oz: rand() * RAY_CELL * 3, phase: rand() * 6, speed: 0.25 + rand() * 0.6 });
     }
 
     // ── 기포: 실제 수중 기포처럼 ─────────────────────────────────
@@ -471,6 +480,10 @@ export default function PanoramaBackground() {
       lastTime = time;
       camera.position.set(p.x, p.y, p.z);
       viewToQuaternion(viewStore.current, camera.quaternion);
+      if (Math.abs(camera.fov - cameraFov.value) > 0.01) {
+        camera.fov = cameraFov.value;
+        camera.updateProjectionMatrix();
+      }
 
       // 깊을수록 어둡게
       const depthDim = Math.max(0.35, 1 + p.y / 50);
@@ -478,7 +491,10 @@ export default function PanoramaBackground() {
       (scene.fog as FogExp2).color.copy(fogColor);
       (scene.background as Color).copy(fogColor);
       domeUniforms.uDepthDim.value = depthDim;
-      sun.intensity = 2.2 * depthDim;
+      // 수면을 통과한 햇빛이 물결 따라 일렁이며 랜덤하게 밝아졌다 어두워짐
+      const ripple = 0.75 + 0.18 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1.3) + 0.12 * Math.sin(t * 2.3);
+      sun.intensity = 3.2 * depthDim * ripple;
+      sun.position.set(0.2 + 0.15 * Math.sin(t * 0.21), 1, 0.35 + 0.15 * Math.cos(t * 0.17));
       pUniforms.uWater.value.copy(fogColor);
       pUniforms.uFocal.value =
         (renderer.domElement.height / 2) / Math.tan(((camera.fov / 2) * Math.PI) / 180);
@@ -491,6 +507,9 @@ export default function PanoramaBackground() {
         const rx = p.x + ((((r.ox - p.x) % span) + span) % span) - span / 2;
         const rz = p.z + ((((r.oz - p.z) % span) + span) % span) - span / 2;
         r.mesh.position.set(rx + Math.sin(t * 0.2 + r.phase) * 3, -40, rz);
+        // 랜덤하게 켜졌다 꺼지는 빛 (각자 다른 박자, 가끔 강하게 쏟아짐)
+        const pulse = Math.max(0, Math.sin(t * r.speed + r.phase) * Math.sin(t * r.speed * 0.43 + r.phase * 2.1));
+        r.mat.uniforms.uIntensity.value = 0.25 + pulse * 1.6;
         r.mesh.rotation.set(0, Math.atan2(p.x - rx, p.z - rz), 0.18 + 0.08 * Math.sin(r.phase));
       }
 

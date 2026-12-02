@@ -9,8 +9,13 @@ import type { ViewOrientation } from "@/types/view";
  * 좌표 규칙: 정면 = -Z, 위 = +Y, 오른쪽 = +X (three.js 기본)
  */
 
-/** 화면 세로 방향 시야각(degree). 배경 카메라와 반드시 같은 값을 쓸 것 */
+/** 기본 세로 시야각(degree) */
 export const CAMERA_FOV_DEG = 70;
+/**
+ * 현재 세로 시야각. 속도가 붙으면 넓어져 질주하는 체감을 준다(메인 루프가 갱신).
+ * 배경 카메라와 마커 투영이 반드시 이 같은 값을 쓴다.
+ */
+export const cameraFov = { value: CAMERA_FOV_DEG };
 
 const euler = new Euler();
 
@@ -63,7 +68,7 @@ export function projectAzEl(
 
   const cx = width / 2;
   const cy = height / 2;
-  const focal = cy / Math.tan(MathUtils.degToRad(CAMERA_FOV_DEG / 2));
+  const focal = cy / Math.tan(MathUtils.degToRad(cameraFov.value / 2));
 
   const inFront = dir.z < 0;
   if (inFront) {
