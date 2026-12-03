@@ -1,0 +1,22 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="352" height="40" viewBox="0 0 352 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="stripes" clip-path="url(#clip0_0_35)">
+<path id="Vector" d="M-64 40H-48L-16 0H-32L-64 40Z" fill="#47E4FA"/>
+<path id="Vector_2" d="M-32 40H-16L16 0H0L-32 40Z" fill="#47E4FA"/>
+<path id="Vector_3" d="M0 40H16L48 0H32L0 40Z" fill="#47E4FA"/>
+<path id="Vector_4" d="M32 40H48L80 0H64L32 40Z" fill="#47E4FA"/>
+<path id="Vector_5" d="M64 40H80L112 0H96L64 40Z" fill="#47E4FA"/>
+<path id="Vector_6" d="M96 40H112L144 0H128L96 40Z" fill="#47E4FA"/>
+<path id="Vector_7" d="M128 40H144L176 0H160L128 40Z" fill="#47E4FA"/>
+<path id="Vector_8" d="M160 40H176L208 0H192L160 40Z" fill="#47E4FA"/>
+<path id="Vector_9" d="M192 40H208L240 0H224L192 40Z" fill="#47E4FA"/>
+<path id="Vector_10" d="M224 40H240L272 0H256L224 40Z" fill="#47E4FA"/>
+<path id="Vector_11" d="M256 40H272L304 0H288L256 40Z" fill="#47E4FA"/>
+<path id="Vector_12" d="M288 40H304L336 0H320L288 40Z" fill="#47E4FA"/>
+<path id="Vector_13" d="M320 40H336L368 0H352L320 40Z" fill="#47E4FA"/>
+</g>
+<defs>
+<clipPath id="clip0_0_35">
+<rect width="352" height="40" fill="white"/>
+</clipPath>
+</defs>
+</svg>

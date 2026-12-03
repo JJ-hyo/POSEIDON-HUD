@@ -87,13 +87,13 @@ types/                  데이터 타입
 data/                   course.json, race.json, markers.json
 public/figma/hud/       Figma에서 내려받은 HUD 에셋
 public/models/rocks/    실사 스캔 바위 모델 (Poly Haven, CC0)
-public/figma/ui/        HUD 이외 UI 에셋 (배경, 코스 지도, 로고)
+public/figma/cb/        HUD 이외 UI 에셋 (Cyber Brutalism v5: 코스 지도, 로고, 아이콘, 배경)
 public/audio/bgm.mp3    배경 음악 (원본 wav에서 128kbps로 변환)
 ```
 
 ## 조작과 흐름
 
-표지(터치) → 코스 지도 → 코스 브리핑 → 조작 안내 → 3·2·1 → 레이스 → 완주 → 종료 → 표지
+표지(터치) → 코스 지도 → 조작 안내(YOU READY?) → 3·2·1 → 레이스 → 완주(닉네임) → 종료(전체 순위) → 표지
 
 - **조종**: iPad를 들고 가고 싶은 방향을 바라보면 기체가 그쪽으로 향합니다(위/아래도 가능).
   센서가 없으면 화면을 드래그해 시야를 돌립니다.

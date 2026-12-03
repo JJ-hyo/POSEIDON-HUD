@@ -13,8 +13,8 @@ export type RecordState =
 const NAME_MAX = 12;
 
 /**
- * 완주 화면 하단: 전체 순위 + 닉네임 등록.
- * Figma에 없는 요소라 완주 화면 하이라이트와 조작 안내 카드의 톤(Chakra Petch, #47E4FA, 반투명 카드)을 따른다.
+ * 완주 화면 액션 바 왼쪽: 전체 순위 + 닉네임 등록.
+ * Figma에 없는 요소라 Cyber Brutalism v5 톤(직각, #2A2E2A 선, #47E4FA 강조, Chakra Petch)을 따른다.
  */
 export default function RecordPanel({
   record,
@@ -44,30 +44,36 @@ export default function RecordPanel({
 
   return (
     <div
-      className="absolute left-1/2 z-10 flex -translate-x-1/2 flex-col items-center"
-      style={{ top: s(764), gap: s(18) }}
+      className="relative z-10 flex items-center whitespace-nowrap font-chakra"
+      style={{ gap: s(32) }}
       onClick={(e) => e.stopPropagation()}
       data-no-drag
     >
       {record.status === "saving" ? (
-        <p className="font-chakra text-ui-sub" style={{ fontSize: s(18) }}>
+        <p className="font-semibold text-cb-sub" style={{ fontSize: s(16), letterSpacing: s(0.96) }}>
           SAVING RECORD…
         </p>
       ) : (
         <>
-          <p className="whitespace-nowrap font-chakra text-ui-sub" style={{ fontSize: s(18) }}>
-            OVERALL RANK&nbsp;&nbsp;
-            <span className="font-semibold italic text-ui-cyan" style={{ fontSize: s(32), textShadow: `0 0 ${s(7.4)} #47e4fa` }}>
-              {record.saved.rank}
-            </span>
-            &nbsp;/ {record.saved.total}
-          </p>
+          <div className="flex flex-col items-start" style={{ gap: s(4) }}>
+            <p className="font-semibold text-cb-sub" style={{ fontSize: s(12), letterSpacing: s(0.72) }}>
+              OVERALL RANK
+            </p>
+            <p className="flex items-baseline font-semibold" style={{ gap: s(8) }}>
+              <span className="italic leading-none text-ui-cyan tabular-nums" style={{ fontSize: s(40) }}>
+                {record.saved.rank}
+              </span>
+              <span className="text-cb-sub" style={{ fontSize: s(16), letterSpacing: s(0.64) }}>
+                / {record.saved.total}
+              </span>
+            </p>
+          </div>
           {record.named ? (
-            <p className="whitespace-nowrap font-chakra font-semibold text-ui-cyan" style={{ fontSize: s(20) }}>
-              SAVED AS {record.saved.name}
+            <p className="font-semibold" style={{ fontSize: s(20), letterSpacing: s(0.8) }}>
+              SAVED AS <span className="text-ui-cyan">{record.saved.name}</span>
             </p>
           ) : (
-            <form className="flex items-center" style={{ gap: s(12) }} onSubmit={submit}>
+            <form className="flex items-center" onSubmit={submit}>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -78,30 +84,21 @@ export default function RecordPanel({
                 autoCorrect="off"
                 spellCheck={false}
                 enterKeyHint="done"
-                className="font-chakra text-ui-text outline-none placeholder:text-ui-sub/60 focus:border-ui-cyan"
+                className="border border-cb-line bg-cb-bg font-chakra text-cb-text outline-none placeholder:text-cb-sub focus:border-ui-cyan"
                 style={{
-                  width: s(320),
+                  width: s(300),
                   height: s(56),
                   paddingInline: s(20),
                   // iPad Safari는 16px 미만 입력칸에 포커스하면 화면을 확대하므로 최소 16px
-                  fontSize: `max(16px, ${s(22)})`,
-                  borderRadius: s(16.821),
-                  border: `${s(1)} solid rgba(71,228,250,0.35)`,
-                  backgroundImage: "linear-gradient(180deg, rgba(16,31,40,0.5), rgba(57,110,142,0.35))",
+                  fontSize: `max(16px, ${s(20)})`,
+                  letterSpacing: s(0.8),
                 }}
               />
               <button
                 type="submit"
                 disabled={!name.trim() || busy}
-                className="font-chakra font-semibold text-ui-cyan transition-opacity disabled:opacity-40"
-                style={{
-                  height: s(56),
-                  paddingInline: s(28),
-                  fontSize: s(20),
-                  borderRadius: s(16.821),
-                  border: `${s(1)} solid rgba(71,228,250,0.6)`,
-                  background: "rgba(71,228,250,0.08)",
-                }}
+                className="border border-l-0 border-cb-line font-chakra font-semibold text-ui-cyan transition-opacity disabled:opacity-40"
+                style={{ height: s(56), paddingInline: s(24), fontSize: s(16), letterSpacing: s(0.96) }}
               >
                 {busy ? "…" : "SAVE NAME"}
               </button>
@@ -109,7 +106,7 @@ export default function RecordPanel({
           )}
           {failed && (
             <p className="font-kr text-[#ff6b6b]" style={{ fontSize: s(14) }}>
-              이름을 저장하지 못했어요. 다시 시도해 주세요.
+              저장하지 못했어요. 다시 눌러 주세요.
             </p>
           )}
         </>

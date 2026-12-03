@@ -1,169 +1,156 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatRaceTime } from "@/lib/format";
-import { Backdrop, BackNav, NextNav, s, sp, Title, UiScreen } from "./UiKit";
+import { fetchTopRecords, type TopRecords } from "@/lib/records";
+import { ActionBar, CbFooter, CbHeader, CoverBackdrop, Cross, NextTapZone, PhotoBackdrop, s, UiScreen } from "./UiKit";
 import RecordPanel, { type RecordState } from "./RecordPanel";
 
 /**
- * Figma "HUD 이외 UI · iPad Pro 12.9" 화면들 (섹션 32:628)
- *   표지 → 코스(YOUR RACE COURSE) → 코스 브리핑 → 조작 안내(01·02·03) → [HUD + 3·2·1] → 완주 → 종료
- * 코스 지도는 Figma의 디더링 셰이더(WebGPU + HTML-in-Canvas, iPad Safari 미지원)가 들어 있어
- * Figma에서 내보낸 이미지로 쓴다 (public/figma/ui/map-*.png).
+ * Figma "iPad 12.9" — Cyber Brutalism v5 (auto layout)" 화면들 (섹션 65:1942)
+ *   01 표지 → 02 코스(YOUR RACE COURSE) → 04 조작 안내(YOU READY?) → [HUD + 3·2·1] → 05 완주 → 06 종료
+ * 코스 지도는 Figma 디더링 셰이더(WebGPU + HTML-in-Canvas, iPad Safari 미지원)가 들어 있어
+ * Figma에서 내보낸 이미지로 쓴다 (public/figma/cb/course-map.png).
  */
 
-/** 표지 (32:629): 화면 아무 곳이나 터치하면 시작 */
+/** 01 · Start (65:1943): 화면 아무 곳이나 터치하면 시작 */
 export function CoverScreen({ onStart }: { onStart: () => void }) {
   return (
-    <UiScreen backdrop={<Backdrop guide="cover" dim={false} />} onClick={onStart}>
-      <p
-        className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-chakra text-white/[0.56]"
-        style={{ top: sp(75, 42), fontSize: s(20) }}
+    <UiScreen backdrop={<CoverBackdrop />} onClick={onStart}>
+      <div
+        className="relative flex w-full flex-1 flex-col items-center justify-end whitespace-nowrap font-chakra"
+        style={{ gap: s(16), paddingBottom: s(100), paddingInline: s(64) }}
       >
-        TOUCH THE SCREEN TO START
-      </p>
-      <p
-        className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center font-chakra font-semibold text-ui-text"
-        style={{ top: sp(87.5, -49), fontSize: s(56) }}
-      >
-        HUD EXPERIENCE
-      </p>
+        <p style={{ fontSize: s(20), letterSpacing: s(1.2) }}>TAP ANYWHERE TO START</p>
+        <p className="text-center font-semibold" style={{ fontSize: s(56) }}>
+          HUD EXPERIENCE
+        </p>
+      </div>
+      <CbFooter />
     </UiScreen>
   );
 }
 
-/** 코스 (32:658): YOUR RACE COURSE + 지도 */
+const SPECS = [
+  { label: "LAT", value: "35.95° N" },
+  { label: "LON", value: "14.40° E" },
+  { label: "RACE DEPTH", value: "-5 ~ -10 M" },
+  { label: "SEABED", value: "-14 ~ -43 M" },
+];
+
+/** 02 · Your race course (65:1976): 왼쪽 정보 + 오른쪽 지도 */
 export function CourseScreen({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
   return (
-    <UiScreen backdrop={<Backdrop />}>
-      <Title>YOUR RACE COURSE</Title>
-      {/* 지도(817×601) + 바깥 발광까지 포함한 내보내기(955×739)를 같은 중심에 */}
-      <img
-        alt="St. Paul's Bay 코스 지도"
-        src="/figma/ui/map-course.png"
-        className="absolute -translate-x-1/2 -translate-y-1/2 max-w-none"
-        style={{ left: "50%", top: sp(56.25, -45.5), width: s(955), height: s(739) }}
-      />
-      <p
-        className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-chakra"
-        style={{ top: sp(87.5, -27.89), fontSize: s(20) }}
-      >
-        St. Paul&apos;s Bay, Malta
-      </p>
-      <BackNav onBack={onBack} />
-      <NextNav onNext={onNext} />
-    </UiScreen>
-  );
-}
-
-/** 코스 브리핑 (32:803): 지도 + COURSE 01 정보 */
-export function OverviewScreen({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
-  return (
-    <UiScreen backdrop={<Backdrop />}>
-      <Title lh="1.2">ST. PAUL’S BAY, MALTA</Title>
-      <img
-        alt="코스 지도"
-        src="/figma/ui/map-overview.png"
-        className="absolute -translate-x-1/2 -translate-y-1/2 max-w-none"
-        style={{ left: sp(29.17, 21.67), top: sp(56.25, -23.5), width: s(833), height: s(644) }}
-      />
-      <div
-        className="absolute flex flex-col items-start overflow-hidden"
-        style={{ left: sp(58.33, 3.33), top: sp(25, 34.57), width: s(501.833), height: s(499.282), padding: s(27.218), gap: s(34.023) }}
-      >
-        <p className="whitespace-nowrap font-chakra font-semibold text-ui-cyan" style={{ fontSize: s(24) }}>
-          COURSE 01
-        </p>
-        <div className="flex items-start whitespace-nowrap" style={{ gap: s(54.436) }}>
-          <Spec label="LAP" value="7.35" unit="km" glow="#47e4fa" />
-          <Spec label="CHECKPOINTS" value="5" unit="+ S/F" glow="#15d7fa" />
-        </div>
-        <div className="flex flex-col items-start" style={{ gap: s(12.758) }}>
-          <p className="whitespace-nowrap font-chakra font-semibold text-ui-cyan" style={{ fontSize: s(24) }}>
-            5 GATES
-          </p>
-          <div className="font-kr text-ui-text" style={{ fontSize: s(16), lineHeight: 1.2, width: s(457.604) }}>
-            <p>세인트 폴스 섬에서 시작하여 종료하세요.</p>
-            <p>밝게 빛나는 경주 라인을 따라가며 모든 게이트를 통과하세요.</p>
+    <UiScreen>
+      <CbHeader onBack={onBack} />
+      <div className="relative flex min-h-0 w-full flex-1 items-start overflow-hidden">
+        <div
+          className="flex h-full shrink-0 flex-col items-start overflow-hidden border-r border-cb-line"
+          style={{ width: s(473), gap: s(48), paddingTop: s(64), paddingBottom: s(48), paddingLeft: s(64), paddingRight: s(40) }}
+        >
+          <div className="flex w-full flex-col items-start" style={{ gap: s(40) }}>
+            <BigHeading lines={["YOUR", "RACE", "COURSE"]} size={72} />
+            <div className="flex w-full flex-col items-start" style={{ gap: s(16) }}>
+              <p className="whitespace-nowrap font-chakra font-semibold text-white" style={{ fontSize: s(20), letterSpacing: s(1.2) }}>
+                ST. PAUL’S BAY, MALTA
+              </p>
+              <div className="font-kr text-cb-sub" style={{ fontSize: s(16), lineHeight: 1.6 }}>
+                <p>리서치로 세운 수심·시야·조류 기준에 맞춰 선정된</p>
+                <p>해역입니다. 시야가 30m 안팎으로 트여 있고,</p>
+                <p>7.8km 코스가 섬과 곶을 따라 이어집니다.</p>
+              </div>
+            </div>
+          </div>
+          <div className="flex w-full flex-col items-start border-t border-cb-line font-chakra font-semibold">
+            {SPECS.map((r) => (
+              <div key={r.label} className="flex w-full items-center border-b border-cb-line" style={{ paddingBlock: s(12) }}>
+                <p className="shrink-0 text-cb-sub" style={{ width: s(120), fontSize: s(12), letterSpacing: s(0.72) }}>
+                  {r.label}
+                </p>
+                <p className="whitespace-nowrap" style={{ fontSize: s(16), letterSpacing: s(0.64) }}>
+                  {r.value}
+                </p>
+              </div>
+            ))}
           </div>
         </div>
-        {/* 수심 그래프 (Figma 32:962) */}
-        <img alt="코스 수심 그래프" src="/figma/ui/depth-chart.png" className="max-w-none" style={{ width: s(453), height: s(139) }} />
+        <div className="flex h-full min-w-0 flex-1 items-center justify-center overflow-hidden bg-cb-panel">
+          <img
+            alt="St. Paul's Bay 코스 지도"
+            src="/figma/cb/course-map.png"
+            className="block max-w-none shrink-0"
+            style={{ width: s(893), height: s(804) }}
+          />
+        </div>
       </div>
-      <BackNav onBack={onBack} />
-      <NextNav onNext={onNext} />
+      <ActionBar label="NEXT" onNext={onNext} />
+      <CbFooter />
+      <Cross left={`calc(33.33% + var(--s) * 9.17)`} top={87.5} />
+      <Cross left={`calc(33.33% + var(--s) * 9.17)`} top={892.5} />
+      <NextTapZone onNext={onNext} />
     </UiScreen>
-  );
-}
-
-function Spec({ label, value, unit, glow }: { label: string; value: string; unit: string; glow: string }) {
-  return (
-    <div className="flex flex-col items-start">
-      <p className="font-chakra font-semibold text-ui-sub" style={{ fontSize: s(16) }}>
-        {label}
-      </p>
-      <div className="flex items-end" style={{ gap: s(8) }}>
-        <p className="font-chakra font-semibold italic leading-[1.2] text-hud-white" style={{ fontSize: s(48), textShadow: `0 0 ${s(7.401)} ${glow}` }}>
-          {value}
-        </p>
-        <p className="font-chakra text-ui-sub" style={{ fontSize: s(16), paddingBottom: s(10) }}>
-          {unit}
-        </p>
-      </div>
-    </div>
   );
 }
 
 const BRIEF = [
-  { no: "01", title: "Follow the line", body: ["빛나는 안내등이 당신의 경로입니다.", "코스를 따라가며 중앙을 유지하세요."] },
-  { no: "02", title: "Clear every gate", body: ["다섯 개의 체크포인트를", "순서대로 통과하세요."] },
-  { no: "03", title: "Stay in Control", body: ["가장자리가 빨갛게 변하면 속도를 줄이고", "레이싱 라인으로 돌아가세요."] },
+  { no: "01", title: "안내선을 따라가세요", body: ["바닥에 보이는 안내선이 레이스 코스입니다.", "선을 벗어나지 않게 달리세요."] },
+  { no: "02", title: "게이트 5개를 모두 통과하세요", body: ["1번부터 5번까지", "번호 순서대로 지나가세요."] },
+  {
+    no: "03",
+    title: "빨간 경고가 뜨면 속도를 줄이세요",
+    body: ["화면 가장자리가 빨갛게 빛나면", "그 방향에 충돌 위험이 있다는 뜻입니다.", "속도를 줄이고 반대쪽으로 피하세요."],
+  },
+];
+/** 세 칸 너비와 왼쪽/오른쪽 여백 (Card 01·02·03, Stats 공통) */
+const COLS = [
+  { width: 472, pl: 64, pr: 40 },
+  { width: 448, pl: 40, pr: 40 },
+  { width: 446, pl: 40, pr: 40 },
 ];
 
-/** 조작 안내 (32:1042): 01·02·03 카드 */
+/** 04 · Take control (65:2141): YOU READY? + 01·02·03 */
 export function BriefingScreen({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
   return (
-    <UiScreen backdrop={<Backdrop />}>
-      <div className="absolute left-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center" style={{ top: sp(50, 10.12), gap: s(33.641) }}>
-        {BRIEF.map((b) => (
-          <div
-            key={b.no}
-            className="flex flex-col items-start"
-            style={{
-              width: s(390.239),
-              gap: s(20.185),
-              paddingTop: s(20.185),
-              paddingBottom: s(26.913),
-              paddingInline: s(26.913),
-              borderRadius: s(16.821),
-              border: `${s(0.841)} solid rgba(71,228,250,0)`,
-              backgroundImage: "linear-gradient(180deg, rgba(16,31,40,0.19), rgba(57,110,142,0.19))",
-            }}
-          >
-            <div className="flex flex-col items-start">
-              <p className="whitespace-nowrap font-chakra font-semibold leading-[1.2] text-ui-cyan" style={{ fontSize: s(64), marginBottom: s(-6.728) }}>
-                {b.no}
-              </p>
-              <p className="whitespace-nowrap font-chakra font-semibold leading-[1.2] text-ui-cyan" style={{ fontSize: s(24), paddingInline: s(3.364) }}>
-                {b.title}
-              </p>
+    <UiScreen>
+      <CbHeader onBack={onBack} />
+      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-start" style={{ paddingTop: s(64), paddingInline: s(64) }}>
+          <BigHeading lines={["YOU", "READY?"]} size={96} />
+        </div>
+        <ThreeColumns>
+          {BRIEF.map((b) => (
+            <div key={b.no} className="flex w-full flex-col items-start" style={{ gap: s(16) }}>
+              <div className="flex flex-col items-start whitespace-nowrap" style={{ gap: s(12) }}>
+                <p className="font-chakra font-semibold leading-none" style={{ fontSize: s(64) }}>
+                  {b.no}
+                </p>
+                <p className="font-kr font-semibold" style={{ fontSize: s(24) }}>
+                  {b.title}
+                </p>
+              </div>
+              <div className="font-kr text-cb-sub" style={{ fontSize: s(16), lineHeight: 1.6 }}>
+                {b.body.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
             </div>
-            <div className="whitespace-nowrap font-kr text-ui-text" style={{ fontSize: s(16), lineHeight: 1.4, paddingInline: s(3.364) }}>
-              {b.body.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
-          </div>
-        ))}
+          ))}
+        </ThreeColumns>
       </div>
-      <BackNav onBack={onBack} />
-      <NextNav onNext={onNext} />
+      <ActionBar label="START" caption="HUD SIMULATION" onNext={onNext}>
+        <p className="whitespace-nowrap font-kr font-semibold" style={{ fontSize: s(20) }}>
+          START를 누르면 HUD 레이싱 시뮬레이션이 바로 시작됩니다.
+        </p>
+      </ActionBar>
+      <CbFooter />
+      <ColumnCrosses />
+      <NextTapZone onNext={onNext} />
     </UiScreen>
   );
 }
 
-/** 완주 (32:1066): 기록 + 하이라이트 */
+/** 05 · Race complete (65:2215): 완주 시간 + 통계, 아래 액션 바에 순위·닉네임 입력 */
 export function CompleteScreen({
   time,
   checkpoints,
@@ -184,55 +171,54 @@ export function CompleteScreen({
   onNext: () => void;
 }) {
   return (
-    <UiScreen backdrop={<Backdrop />}>
-      <Title lh="1.2" top={272}>
-        RACE COMPLETE
-      </Title>
-      <p
-        className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-chakra font-semibold italic leading-[1.2] tabular-nums"
-        style={{ top: sp(25, 128.1), fontSize: s(128) }}
-      >
-        {formatRaceTime(time, true)}
-      </p>
-      <p
-        className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-chakra"
-        style={{ top: sp(50, 47.1), fontSize: s(20) }}
-      >
-        YOUR FINISH TIME
-      </p>
-      <div className="absolute left-1/2 flex -translate-x-1/2 items-start" style={{ top: sp(62.5, -3.9), gap: s(81.6) }}>
-        <div className="flex flex-col items-start" style={{ gap: s(6.8) }}>
-          <p className="font-chakra font-semibold leading-[1.2] text-[#a8bcc5]" style={{ fontSize: s(16) }}>
-            CHECKPOINTS
+    <UiScreen
+      backdrop={
+        <PhotoBackdrop overlay="linear-gradient(180deg, rgba(10,11,10,0.55) 0%, rgba(10,11,10,0.72) 40%, rgba(10,11,10,0.97) 60%, #0a0b0a 100%)" />
+      }
+    >
+      <CbHeader />
+      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden whitespace-nowrap">
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center" style={{ gap: s(8) }}>
+          <p
+            className="font-chakra font-semibold italic leading-none tabular-nums"
+            style={{ fontSize: s(184), letterSpacing: s(-5.52) }}
+          >
+            {formatRaceTime(time, true)}
           </p>
-          <div className="flex items-end font-chakra font-semibold italic leading-[1.2] text-ui-cyan">
-            <p style={{ fontSize: s(48) }}>{checkpoints}&nbsp;</p>
-            <p className="flex items-center" style={{ fontSize: s(24), height: s(36) }}>
-              /{total}
-            </p>
-          </div>
+          <p className="font-chakra font-semibold text-cb-sub" style={{ fontSize: s(20), letterSpacing: s(1.2) }}>
+            YOUR FINISH TIME
+          </p>
         </div>
-        <Highlight label="DISTANCE" value={distanceKm.toFixed(1)} unit="km" />
-        <Highlight label="TOP SPEED" value={topKmh.toFixed(1)} unit="km/h" />
+        <ThreeColumns padY={48}>
+          <Stat label="GATES" value={String(checkpoints)} unit={`/ ${total}`} accent />
+          <Stat label="DISTANCE" value={distanceKm.toFixed(1)} unit="KM" />
+          <Stat label="TOP SPEED" value={topKmh.toFixed(1)} unit="KM/H" />
+        </ThreeColumns>
       </div>
-      <NextNav onNext={onNext} />
-      {/* 기록 저장(순위·닉네임): Figma에 없는 요소라 같은 톤으로 하이라이트 아래에 둔다. 다음 탭 영역보다 위 */}
-      <RecordPanel record={record} onRename={onRename} />
+      <ActionBar label="NEXT" onNext={onNext}>
+        {/* 기록 저장(순위·닉네임): Figma에 없는 요소라 액션 바 왼쪽 빈칸에 같은 톤으로 둔다 */}
+        <RecordPanel record={record} onRename={onRename} />
+      </ActionBar>
+      <CbFooter />
+      <ColumnCrosses />
     </UiScreen>
   );
 }
 
-function Highlight({ label, value, unit }: { label: string; value: string; unit: string }) {
+function Stat({ label, value, unit, accent }: { label: string; value: string; unit: string; accent?: boolean }) {
   return (
-    <div className="flex flex-col items-start whitespace-nowrap leading-[1.2]" style={{ gap: s(6.8) }}>
-      <p className="font-chakra font-semibold text-[#a8bcc5]" style={{ fontSize: s(16) }}>
+    <div className="flex flex-col items-start justify-center" style={{ gap: s(16) }}>
+      <p className="font-chakra font-semibold text-cb-sub" style={{ fontSize: s(16), letterSpacing: s(0.96) }}>
         {label}
       </p>
-      <div className="flex items-baseline" style={{ gap: s(8.5) }}>
-        <p className="font-chakra font-semibold italic tabular-nums" style={{ fontSize: s(48) }}>
+      <div className="flex items-baseline" style={{ gap: s(16) }}>
+        <p
+          className={`font-chakra font-semibold italic leading-none tabular-nums ${accent ? "text-ui-cyan" : ""}`}
+          style={{ fontSize: s(96) }}
+        >
           {value}
         </p>
-        <p className="font-chakra text-[#a8bcc5]" style={{ fontSize: s(16) }}>
+        <p className="font-chakra font-semibold text-cb-sub" style={{ fontSize: s(20), letterSpacing: s(0.8) }}>
           {unit}
         </p>
       </div>
@@ -240,38 +226,162 @@ function Highlight({ label, value, unit }: { label: string; value: string; unit:
   );
 }
 
-/** 종료 (32:1094): THANK YOU, PILOT. — 터치하거나 잠시 후 표지로 */
-export function EndScreen({ onDone }: { onDone: () => void }) {
+/** 종료 화면에서 이번 체험자를 순위표에 표시하기 위한 정보 */
+export interface PlayerRank {
+  rank: number;
+  name: string;
+  time: number;
+}
+
+/** 순위표에 보여 줄 개수 */
+const BOARD_SIZE = 10;
+/** 종료 화면에서 자동으로 표지로 돌아가는 시간 (순위표를 볼 수 있게 넉넉히) */
+const END_AUTO_RETURN_MS = 45000;
+
+/** 06 · End (65:2250): THANK YOU, PILOT. + 전체 순위(Figma에 없는 요소, 같은 톤) */
+export function EndScreen({ onDone, player }: { onDone: () => void; player: PlayerRank | null }) {
+  const [board, setBoard] = useState<TopRecords | null | "loading">("loading");
+
   useEffect(() => {
-    const id = window.setTimeout(onDone, 15000);
+    const id = window.setTimeout(onDone, END_AUTO_RETURN_MS);
     return () => window.clearTimeout(id);
   }, [onDone]);
+
+  useEffect(() => {
+    let alive = true;
+    fetchTopRecords(BOARD_SIZE).then((top) => alive && setBoard(top));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   return (
-    <UiScreen backdrop={<Backdrop guide="end" />} onClick={onDone}>
-      <img
-        alt=""
-        src="/figma/ui/end-logo-mark.svg"
-        className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 max-w-none"
-        style={{ top: sp(43.75, -30.59), width: s(101.89), height: s(152.161) }}
-      />
-      <p
-        className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap bg-gradient-to-r from-white to-[#b0b9c3] bg-clip-text font-chakra font-semibold leading-[1.2] text-transparent"
-        style={{ top: sp(56.25, -10.11), fontSize: s(56) }}
-      >
-        THANK YOU, PILOT.
-      </p>
-      <p
-        className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-center font-chakra uppercase leading-[1.4]"
-        style={{ top: sp(68.75, -55.11), fontSize: s(20) }}
-      >
-        To be human is to go beyond limits
-      </p>
-      <img
-        alt="POSEIDON"
-        src="/figma/ui/wordmark.svg"
-        className="absolute left-1/2 -translate-x-1/2 max-w-none"
-        style={{ top: sp(100, -50.2), width: s(98.575), height: s(10.2) }}
-      />
+    <UiScreen
+      backdrop={
+        <PhotoBackdrop overlay="linear-gradient(90deg, rgba(10,11,10,0.92) 0%, rgba(10,11,10,0.7) 55%, rgba(10,11,10,0.45) 100%)" />
+      }
+    >
+      <CbHeader />
+      <div className="relative flex min-h-0 w-full flex-1 items-start justify-between overflow-hidden" style={{ paddingTop: s(100), paddingInline: s(64) }}>
+        <div className="flex flex-col items-start whitespace-nowrap" style={{ gap: s(24) }}>
+          <BigHeading lines={["THANK YOU,", "PILOT."]} size={96} />
+          <div className="font-kr text-cb-sub" style={{ fontSize: s(16), lineHeight: 1.6 }}>
+            <p>HUD 체험이 모두 끝났습니다.</p>
+            <p>다음 파일럿을 위해 RESTART를 눌러 주세요.</p>
+          </div>
+        </div>
+        {board !== null && <RankBoard board={board} player={player} />}
+      </div>
+      <ActionBar label="RESTART" onNext={onDone} />
+      <CbFooter />
     </UiScreen>
+  );
+}
+
+/** 전체 순위 (상위 10명). 이번 체험자는 시안색으로, 10위 밖이면 맨 아래에 따로 */
+function RankBoard({ board, player }: { board: TopRecords | "loading"; player: PlayerRank | null }) {
+  const rows = board === "loading" ? [] : board.records;
+  const total = board === "loading" ? 0 : board.total;
+  const playerOutside = player !== null && player.rank > rows.length && board !== "loading";
+
+  return (
+    <div className="flex shrink-0 flex-col font-chakra" style={{ width: s(520), marginTop: s(-36) }}>
+      <div className="flex items-baseline justify-between whitespace-nowrap" style={{ paddingBottom: s(16) }}>
+        <p className="font-semibold" style={{ fontSize: s(20), letterSpacing: s(1.2) }}>
+          OVERALL RANKING
+        </p>
+        <p className="font-semibold text-cb-sub" style={{ fontSize: s(12), letterSpacing: s(0.72) }}>
+          {board === "loading" ? "LOADING…" : `${total} PILOTS`}
+        </p>
+      </div>
+      <div className="flex flex-col border-t border-cb-line">
+        {rows.map((r) => (
+          <RankRow key={r.rank} rank={r.rank} name={r.name} time={r.time} me={player?.rank === r.rank} />
+        ))}
+        {playerOutside && (
+          <>
+            <p className="border-b border-cb-line text-center text-cb-sub" style={{ fontSize: s(14), paddingBlock: s(4) }}>
+              ···
+            </p>
+            <RankRow rank={player.rank} name={player.name} time={player.time} me />
+          </>
+        )}
+        {board !== "loading" && rows.length === 0 && (
+          <p className="border-b border-cb-line font-kr text-cb-sub" style={{ fontSize: s(16), paddingBlock: s(14) }}>
+            아직 기록이 없어요.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RankRow({ rank, name, time, me }: { rank: number; name: string; time: number; me?: boolean }) {
+  return (
+    <div
+      className={`relative flex items-center whitespace-nowrap border-b border-cb-line ${me ? "bg-ui-cyan text-cb-ink" : ""}`}
+      style={{ height: s(44), paddingInline: s(16), gap: s(16) }}
+    >
+      <p className="shrink-0 font-semibold italic tabular-nums" style={{ width: s(40), fontSize: s(20) }}>
+        {String(rank).padStart(2, "0")}
+      </p>
+      <p className="min-w-0 flex-1 truncate font-semibold" style={{ fontSize: s(16), letterSpacing: s(0.64) }}>
+        {name}
+        {me && (
+          <span className="opacity-60" style={{ fontSize: s(12), marginLeft: s(10), letterSpacing: s(0.72) }}>
+            YOU
+          </span>
+        )}
+      </p>
+      <p className={`shrink-0 font-semibold italic tabular-nums ${me ? "" : "text-cb-sub"}`} style={{ fontSize: s(18) }}>
+        {formatRaceTime(time, true)}
+      </p>
+    </div>
+  );
+}
+
+/** 큰 제목 (Chakra Petch SemiBold, 줄 간격 0.92, 자간 -2%) */
+function BigHeading({ lines, size }: { lines: string[]; size: number }) {
+  return (
+    <div className="whitespace-nowrap font-chakra font-semibold" style={{ fontSize: s(size), letterSpacing: s(-size * 0.02), lineHeight: 0.92 }}>
+      {lines.map((l) => (
+        <p key={l}>{l}</p>
+      ))}
+    </div>
+  );
+}
+
+/** 세 칸 줄 (높이 270, 위 테두리, 칸 사이 세로선) */
+function ThreeColumns({ children, padY }: { children: ReactNode[]; padY?: number }) {
+  return (
+    <div className="flex w-full shrink-0 items-start overflow-hidden border-t border-cb-line" style={{ height: s(270) }}>
+      {children.map((child, i) => (
+        <div
+          key={i}
+          className={`flex h-full shrink-0 flex-col overflow-hidden ${i < 2 ? "border-r border-cb-line" : ""} ${padY ? "justify-center" : "items-start"}`}
+          style={{
+            width: s(COLS[i].width),
+            paddingLeft: s(COLS[i].pl),
+            paddingRight: s(COLS[i].pr),
+            paddingTop: s(padY ?? 36),
+            paddingBottom: s(padY ?? 32),
+          }}
+        >
+          {child}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 세 칸 줄의 교차점 십자 (Cross 65:2178~2181) */
+function ColumnCrosses() {
+  return (
+    <>
+      <Cross left="calc(33.33% + var(--s) * 8.17)" top={622.5} />
+      <Cross left="calc(33.33% + var(--s) * 8.17)" top={892.5} />
+      <Cross left="calc(66.67% + var(--s) * 0.83)" top={622.5} />
+      <Cross left="calc(66.67% + var(--s) * 0.83)" top={892.5} />
+    </>
   );
 }

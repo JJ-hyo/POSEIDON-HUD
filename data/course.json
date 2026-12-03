@@ -14,6 +14,15 @@
       "mapY": 312
     },
     {
+      "id": "1",
+      "km": 0.68,
+      "ringDepth": -6,
+      "seabed": -17,
+      "note": "Inner bay · on the straight before the tip (easier first gate)",
+      "mapX": 447,
+      "mapY": 386
+    },
+    {
       "id": "W1",
       "gate": false,
       "km": 0.9,
@@ -22,15 +31,6 @@
       "note": "Waypoint · Gate 1 tip (route rounding)",
       "mapX": 412,
       "mapY": 410
-    },
-    {
-      "id": "1",
-      "km": 1.14,
-      "ringDepth": -7,
-      "seabed": -14,
-      "note": "Inner bay · shallowest",
-      "mapX": 468,
-      "mapY": 421
     },
     {
       "id": "2",

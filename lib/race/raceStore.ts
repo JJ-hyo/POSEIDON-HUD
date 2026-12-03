@@ -77,7 +77,28 @@ const state = {
   opponents: [] as Opponent[],
 };
 
+/**
+ * 실제 체험 기록(DB)에서 고른 상대. 비어 있으면 race.json의 가상 상대를 쓴다.
+ * 기록의 완주 시간으로 일정한 속도를 내며 출발선에서 함께 출발한다.
+ */
+let recordOpponents: { name: string; lapTime: number }[] = [];
+/** DB 1위 기록 (없으면 race.json의 bestTime) */
+let recordBest: number | null = null;
+
 function makeOpponents(): Opponent[] {
+  if (recordOpponents.length > 0) {
+    return recordOpponents.map((o, i) => {
+      const lateral = raceConfig.opponents[i % raceConfig.opponents.length]?.lateral ?? 0;
+      return {
+        name: o.name,
+        speed: LAP_LENGTH / o.lapTime,
+        startOffset: 0,
+        lateral,
+        pos: pointAtDistance(0, lateral),
+        progress: 0,
+      };
+    });
+  }
   return raceConfig.opponents.map((o) => ({
     name: o.name,
     speed: LAP_LENGTH / o.lapTime,
@@ -86,6 +107,14 @@ function makeOpponents(): Opponent[] {
     pos: pointAtDistance(o.startOffset, o.lateral),
     progress: o.startOffset,
   }));
+}
+
+/** 순위표(빠른 순)에서 상대 4명을 고른다: 1위 + 나머지는 고르게 퍼지게 (다양한 실력대와 겨룸) */
+function pickOpponents(records: { name: string; time: number }[], count = 4) {
+  if (records.length <= count) return records;
+  const picks = new Set<number>();
+  for (let k = 0; k < count; k++) picks.add(Math.round((k * (records.length - 1)) / (count - 1)));
+  return [...picks].map((i) => records[i]);
 }
 
 function emphasize(id: HudElementId) {
@@ -117,6 +146,16 @@ export const race = {
   /** 기체 진행 방향 yaw(°). 정면 주행 영상 배경을 이 방향에 맞춘다 */
   get heading() {
     return state.yaw;
+  },
+
+  /**
+   * 레이스 중 우하단 경쟁 순위의 상대를 실제 체험 기록(빠른 순)으로 정한다. 다음 reset()부터 적용.
+   * 빈 배열이면 race.json의 가상 상대로 돌아간다.
+   */
+  setRecordOpponents(records: { name: string; time: number }[]) {
+    const valid = records.filter((r) => Number.isFinite(r.time) && r.time > 0);
+    recordOpponents = pickOpponents(valid).map((r) => ({ name: r.name, lapTime: r.time }));
+    recordBest = valid.length > 0 ? Math.min(...valid.map((r) => r.time)) : null;
   },
 
   reset() {
@@ -347,7 +386,7 @@ export const race = {
       totalCheckpoints: TOTAL_CHECKPOINTS,
       nextTurn: { distance: nextDist, type: turnTypeAt(gi) },
       lapTime: state.finished ? state.finishTime : state.elapsed,
-      bestTime: c.bestTime,
+      bestTime: recordBest ?? c.bestTime,
       leaderboard: board,
       collisionLevel: collision,
       autoEmphasis,

@@ -20,6 +20,13 @@
   --color-ui-cyan: #47e4fa;
   --color-ui-text: #e8e8e8;
   --color-ui-sub: #a7b0b8;
+  /* HUD 이외 UI · Cyber Brutalism v5 (Figma 65:1942) */
+  --color-cb-bg: #0a0b0a;
+  --color-cb-panel: #111311;
+  --color-cb-line: #2a2e2a;
+  --color-cb-text: #edefec;
+  --color-cb-sub: #8a908a;
+  --color-cb-ink: #050606;
 }
 
 @keyframes ui-fade-in {

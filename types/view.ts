@@ -16,8 +16,7 @@ export type InputMode = "sensor" | "drag";
 /** 화면 흐름 (Figma "HUD 이외 UI" 순서) */
 export type AppPhase =
   | "cover" // 표지: 터치하면 시작 (권한·전체화면·소리 잠금 해제)
-  | "course" // YOUR RACE COURSE
-  | "overview" // 코스 브리핑
+  | "course" // YOUR RACE COURSE (지도 + 코스 정보)
   | "briefing" // 조작 안내 01·02·03
   | "countdown" // HUD 위 3·2·1
   | "racing"

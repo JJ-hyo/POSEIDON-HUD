@@ -1,8 +1,9 @@
+/* eslint-disable @next/next/no-img-element */
 import type { CSSProperties } from "react";
 
 /**
- * 체험 중 더블 탭하면 뜨는 메뉴: 홈(표지)으로 나가거나 계속하기.
- * Figma에 시안이 없어 "HUD 이외 UI" 톤(Chakra Petch, #47E4FA, 어두운 반투명)으로 구성.
+ * 체험 중 더블 탭하면 뜨는 메뉴 (Figma "04-P · Paused · CB v5" 65:2184).
+ * 멈춘 HUD 화면을 흐리게 + Dim(#0A0B0A 62%) 위에 PAUSED와 버튼 두 개(처음으로 / 계속하기).
  */
 const ROOT = { "--s": "min(100vw / 1366, 100dvh / 1024)" } as CSSProperties;
 const s = (px: number) => `calc(var(--s) * ${px})`;
@@ -10,38 +11,32 @@ const s = (px: number) => `calc(var(--s) * ${px})`;
 export default function PauseMenu({ onResume, onHome }: { onResume: () => void; onHome: () => void }) {
   return (
     <div
-      className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-[rgba(18,20,23,0.78)] text-ui-text animate-[ui-fade-in_0.2s_ease-out]"
-      style={{ ...ROOT, gap: s(40), backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+      className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-[rgba(10,11,10,0.62)] text-cb-text animate-[ui-fade-in_0.2s_ease-out]"
+      style={{ ...ROOT, gap: s(40), backdropFilter: `blur(${s(12)})`, WebkitBackdropFilter: `blur(${s(12)})` }}
       data-no-drag
       onPointerDown={(e) => e.stopPropagation()}
     >
-      <p className="font-chakra font-semibold" style={{ fontSize: s(40) }}>
+      <p className="whitespace-nowrap font-chakra font-semibold" style={{ fontSize: s(96), lineHeight: 0.92 }}>
         PAUSED
       </p>
-      <div className="flex" style={{ gap: s(24) }}>
-        <MenuButton label="계속하기" onClick={onResume} />
-        <MenuButton label="홈으로" onClick={onHome} primary />
+      <div className="flex items-start" style={{ gap: s(16) }}>
+        <MenuButton label="처음으로" icon="/figma/cb/icon-ret.svg" onClick={onHome} />
+        <MenuButton label="계속하기" icon="/figma/cb/icon-play.svg" onClick={onResume} primary />
       </div>
     </div>
   );
 }
 
-function MenuButton({ label, onClick, primary }: { label: string; onClick: () => void; primary?: boolean }) {
+function MenuButton({ label, icon, onClick, primary }: { label: string; icon: string; onClick: () => void; primary?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`font-kr font-semibold ${primary ? "bg-ui-cyan text-black" : "text-ui-cyan"}`}
-      style={{
-        fontSize: s(22),
-        width: s(220),
-        paddingBlock: s(18),
-        borderRadius: s(16.821),
-        border: `${s(1.5)} solid #47e4fa`,
-        boxShadow: `0 0 ${s(18)} rgba(71,228,250,0.35)`,
-      }}
+      className={`flex items-center justify-between font-kr font-semibold ${primary ? "bg-ui-cyan text-cb-ink" : "bg-cb-bg text-cb-text"}`}
+      style={{ width: s(249), height: s(56), paddingInline: s(24), fontSize: s(16) }}
     >
       {label}
+      <img alt="" src={icon} className="block max-w-none" style={{ width: s(20), height: s(20) }} />
     </button>
   );
 }

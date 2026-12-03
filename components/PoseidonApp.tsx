@@ -12,14 +12,14 @@ import { TOTAL_CHECKPOINTS } from "@/lib/race/course";
 import { raceConfig } from "@/lib/data";
 import { cameraFov, CAMERA_FOV_DEG } from "@/lib/projection";
 import { sound } from "@/lib/audio";
-import { renameRecord, saveRecord } from "@/lib/records";
+import { fetchTopRecords, renameRecord, saveRecord } from "@/lib/records";
 import { useRafLoop } from "@/lib/useRafLoop";
 import { DESIGN_H, DESIGN_W } from "@/lib/format";
 import type { AppPhase, InputMode } from "@/types/view";
 import type { RecordState } from "./screens/RecordPanel";
 import WorldLayer from "./world-locked/WorldLayer";
 import HeadLayer from "./head-locked/HeadLayer";
-import { BriefingScreen, CompleteScreen, CourseScreen, CoverScreen, EndScreen, OverviewScreen } from "./screens/FlowScreens";
+import { BriefingScreen, CompleteScreen, CourseScreen, CoverScreen, EndScreen } from "./screens/FlowScreens";
 import CountdownScreen from "./screens/CountdownScreen";
 import PauseMenu from "./screens/PauseMenu";
 import RotateOverlay from "./screens/RotateOverlay";
@@ -43,7 +43,7 @@ const DOUBLE_TAP_MS = 320;
 /**
  * 앱 루트: 화면 흐름(phase) 상태 머신 + 입력 + 메인 rAF 루프 + 사운드.
  *
- *   cover → course → overview → briefing → countdown(HUD 위 3·2·1) → racing ⇄ paused → complete → end → cover
+ *   cover → course → briefing → countdown(HUD 위 3·2·1) → racing ⇄ paused → complete → end → cover
  *
  * - 조종: 바라보는 방향(기기 기울기, 센서가 없으면 드래그)으로 기체가 향한다.
  * - 스로틀: 화면(마우스 왼쪽)을 누르고 있으면 가속, 떼면 감속해 정지. 데스크톱은 Space/↑도 가능.
@@ -71,6 +71,19 @@ export default function PoseidonApp() {
   const fallbackToDrag = useCallback(() => changeMode("drag"), [changeMode]);
   useDeviceOrientation(mode === "sensor" && inRace, fallbackToDrag);
   useDragOrientation(rootRef, mode === "drag" && inRace);
+
+  // 레이스 중 경쟁 순위 상대 = 실제 체험 기록. 코스 화면에 들어올 때 미리 받아 두고 카운트다운의 reset()에서 적용.
+  // 저장소가 꺼져 있거나 실패하면 race.json의 가상 상대를 쓴다.
+  useEffect(() => {
+    if (phase !== "course") return;
+    let alive = true;
+    fetchTopRecords(100).then((top) => {
+      if (alive) race.setRecordOpponents(top?.records ?? []);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [phase]);
 
   // 배경 음악: 체험 중이 아닐 때만
   useEffect(() => {
@@ -192,9 +205,8 @@ export default function PoseidonApp() {
       {inRace && <HeadLayer />}
 
       {phase === "cover" && <CoverScreen onStart={handleCoverTap} />}
-      {phase === "course" && <CourseScreen onNext={() => setPhase("overview")} onBack={() => setPhase("cover")} />}
-      {phase === "overview" && <OverviewScreen onNext={() => setPhase("briefing")} onBack={() => setPhase("course")} />}
-      {phase === "briefing" && <BriefingScreen onNext={beginCountdown} onBack={() => setPhase("overview")} />}
+      {phase === "course" && <CourseScreen onNext={() => setPhase("briefing")} onBack={() => setPhase("cover")} />}
+      {phase === "briefing" && <BriefingScreen onNext={beginCountdown} onBack={() => setPhase("course")} />}
       {phase === "countdown" && <CountdownScreen onDone={handleGo} />}
       {phase === "paused" && (
         <PauseMenu
@@ -217,7 +229,12 @@ export default function PoseidonApp() {
           onNext={() => setPhase("end")}
         />
       )}
-      {phase === "end" && <EndScreen onDone={goHome} />}
+      {phase === "end" && (
+        <EndScreen
+          onDone={goHome}
+          player={record.status === "saved" ? { rank: record.saved.rank, name: record.saved.name, time: result.time } : null}
+        />
+      )}
 
       {inRace && <DebugPanel mode={mode} onModeChange={changeMode} />}
       <RotateOverlay />

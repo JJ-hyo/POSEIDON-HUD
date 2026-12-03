@@ -59,7 +59,8 @@ export default function Leaderboard({
               style={{ gap: u(9.8) }}
             >
               <p style={{ fontSize: u(9.8), width: u(9.8) }}>{i + 1}</p>
-              <p className="whitespace-nowrap" style={{ fontSize: u(7.84) }}>
+              {/* 상대 이름은 실제 체험 기록의 닉네임(최대 12자)이라 길면 말줄임 */}
+              <p className="truncate whitespace-nowrap" style={{ fontSize: u(7.84), maxWidth: u(64) }}>
                 {e.isPlayer ? "YOU" : e.name}
               </p>
             </div>

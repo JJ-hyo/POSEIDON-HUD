@@ -71,7 +71,11 @@
   완주 화면(`screens/RecordPanel.tsx`)에서 닉네임을 넣으면 `PATCH /api/records/<id>`(저장 후 30분 안). 순위표는 `GET /api/records?limit=10`.
   저장소는 `lib/server/records.ts`(Upstash Redis, 환경 변수 `KV_REST_API_URL/TOKEN` 또는 `UPSTASH_REDIS_REST_URL/TOKEN`).
   환경 변수가 없으면 개발 모드는 메모리 저장, 배포 환경은 저장을 끄고 완주 화면의 기록 패널을 숨긴다.
-  닉네임 입력은 Figma에 없는 요소라 완주 화면 톤에 맞춰 사용자가 승인하고 추가했다.
+  닉네임 입력(완주 화면 액션 바 왼쪽)과 전체 순위(종료 화면 오른쪽, 상위 10명 + 이번 체험자 강조)는 Figma에 없는 요소라
+  CB v5 톤에 맞춰 사용자 요청으로 추가했다.
+  레이스 중 우하단 경쟁 순위의 상대도 이 기록에서 고른다: 코스 화면에서 `GET /api/records?limit=100`을 받아
+  `race.setRecordOpponents()` → 1위 + 고르게 퍼진 4명이 각자 완주 시간의 일정 속도로 함께 출발. BEST 시간도 DB 1위.
+  기록이 없거나 저장소가 꺼져 있으면 `race.json`의 가상 상대를 쓴다.
 - **레이스는 사용자가 직접 조종한다** (타임라인 재생 아님). 바라보는 방향으로 기체가 향하고,
   화면(마우스 왼쪽)을 누르고 있는 동안 가속, 떼면 감속해 정지(데스크톱은 Space도 가능).
   HUD 표시 최고 속도는 82km/h지만 월드 이동은 `speedFeel`(2.2)배 빨라 익스트림 스포츠 체감을 낸다.
@@ -125,11 +129,14 @@
 - 정면 보정 화면은 없다. 카운트다운 시작과 출발 순간에 자동으로 `viewStore.calibrate()`.
   iPad에서 시야가 90° 돌아가는 문제: `window.orientation`을 우선 사용하고, 보정 순간 수평 기준 roll이
   90°에 가까우면 `screenAngleFix`로 90° 단위 자동 보정.
-- **화면 흐름은 Figma "HUD 이외 UI · iPad Pro 12.9"(섹션 32:628) 그대로**:
-  표지(터치) → 코스 지도 → 코스 브리핑 → 조작 안내 01·02·03 → HUD 위 3·2·1 오버레이 → 완주 → 종료.
-  `components/screens/FlowScreens.tsx`, 공통 요소 `UiKit.tsx`(1366×1024 기준 `s()`), 에셋 `public/figma/ui/`.
+- **화면 흐름은 Figma "iPad 12.9" — Cyber Brutalism v5 (auto layout)"(섹션 65:1942) 그대로**:
+  01 표지(터치) → 02 YOUR RACE COURSE(지도+정보) → 04 YOU READY?(01·02·03) → HUD 위 3·2·1 → 05 완주 → 06 종료.
+  `components/screens/FlowScreens.tsx`, 공통 요소 `UiKit.tsx`(1366×1024 기준 `s()`, Header 96 / Action bar 104 / Footer 20),
+  색 토큰 `cb-*`(globals.css), 에셋 `public/figma/cb/`(+ 표지 사진 `public/figma/ui/bg-cave.png`). 일시정지는 "04-P · Paused".
   코스 지도에는 Figma 디더링 셰이더(WebGPU + HTML-in-Canvas, iPad Safari 미지원)가 있어 Figma에서 내보낸 이미지로 대체.
-  체험 중 더블 탭(데스크톱 Esc) → 일시정지 메뉴(계속하기/홈으로).
+  체험 중 더블 탭(데스크톱 Esc) → 일시정지 메뉴(처음으로/계속하기).
+- 수평계(`head-locked/AngleGuide.tsx`, Figma 섹션 "수평계" 75:1643): 원과 가운데 회색선은 고정, 형광선만 roll 반대로 회전.
+  급격한 기울기·회전 중 확대는 1.5배(2.2배는 너무 크다고 사용자 요청).
 - AR 가이드 라인: Figma "가이드 라인 백터"(흰색→#CFFF55 레일)를 HUD에 그대로 두고 다음 게이트 방향으로 휘게 한다
   (`head-locked/ArGuide.tsx`). 예전에 지운 "체크포인트 뒤 작은 삼각형 쉐브론"과는 다른 요소.
 - 소리(`lib/audio.ts`): 배경 음악 `public/audio/bgm.mp3`(원본 wav는 루트, git 제외)는 HUD 체험 중엔 끄고 나머지 화면에서 잔잔하게.

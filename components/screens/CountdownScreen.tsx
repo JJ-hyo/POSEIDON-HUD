@@ -3,11 +3,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
 /**
- * 3·2·1 카운트다운 (Figma "05 · Start countdown" 14:1542 / 21:3331 / 21:3334).
- * HUD 체험 화면 위에 겹쳐(오버레이) 보인다. 1920×1080 프레임 기준 수치.
+ * 3·2·1 카운트다운 (Figma "04-1~3 · Countdown · CB v5" 71:1711 / 71:1714 / 71:1717).
+ * HUD 체험 화면 위에 겹쳐(오버레이) 보인다. 1366×1024 프레임 기준 수치.
  */
-const ROOT = { "--c": "min(100vw / 1920, 100dvh / 1080)" } as CSSProperties;
-const c = (px: number) => `calc(var(--c) * ${px})`;
+const ROOT = { "--s": "min(100vw / 1366, 100dvh / 1024)" } as CSSProperties;
+const s = (px: number) => `calc(var(--s) * ${px})`;
 
 export default function CountdownScreen({ onDone }: { onDone: () => void }) {
   const [count, setCount] = useState(3);
@@ -32,8 +32,8 @@ export default function CountdownScreen({ onDone }: { onDone: () => void }) {
       />
       <p
         key={count}
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-chakra font-semibold leading-[1.2] text-hud-white animate-[ui-fade-in_0.25s_ease-out]"
-        style={{ fontSize: c(300), textShadow: `0 0 ${c(8.701)} #47e4fa` }}
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-chakra font-semibold leading-none text-hud-white animate-[ui-fade-in_0.25s_ease-out]"
+        style={{ fontSize: s(184), textShadow: `0 0 ${s(8.701)} #edefec` }}
       >
         {count > 0 ? count : ""}
       </p>
