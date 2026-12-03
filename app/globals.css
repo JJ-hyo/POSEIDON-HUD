@@ -59,29 +59,47 @@
   }
 }
 
-/* 스캔라인이 내려가며 위에서부터 화면이 켜진다 */
-@keyframes cb-scan-reveal {
+/* 사선 띠가 지나간 오른쪽부터 화면이 드러난다 */
+@keyframes cb-wipe-reveal {
   from {
-    clip-path: inset(0 0 100% 0);
-    filter: brightness(1.8);
+    clip-path: inset(0 0 0 100%);
   }
   to {
     clip-path: inset(0 0 0 0);
-    filter: brightness(1);
   }
 }
 
-@keyframes cb-scan-line {
-  0% {
-    transform: translateY(0);
-    opacity: 1;
+/* YOU READY? 01·02·03 카드가 차례로 떠오른다 */
+@keyframes cb-card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(48px);
   }
-  85% {
+  to {
     opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 카운트다운 안내 아이콘: 누르기(고리 퍼짐) / 기울이기(좌우로 흔들) */
+@keyframes cb-press-ring {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.9;
   }
   100% {
-    transform: translateY(100dvh);
+    transform: scale(1.15);
     opacity: 0;
+  }
+}
+
+@keyframes cb-tilt {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(14deg);
   }
 }
 
@@ -92,11 +110,11 @@
 .cb-fx-slash-2 {
   animation: cb-slash 0.42s cubic-bezier(0.55, 0, 0.3, 1) 0.07s both;
 }
-.cb-fx-scan-reveal {
-  animation: cb-scan-reveal 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s both;
+.cb-fx-wipe-reveal {
+  animation: cb-wipe-reveal 0.36s cubic-bezier(0.55, 0, 0.3, 1) 0.06s both;
 }
-.cb-fx-scan-line {
-  animation: cb-scan-line 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s both;
+.cb-fx-card-rise {
+  animation: cb-card-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes hud-blink {

@@ -130,8 +130,13 @@ export function BriefingScreen({ onNext, onBack }: { onNext: () => void; onBack:
           <BigHeading lines={["YOU", "READY?"]} size={96} />
         </div>
         <ThreeColumns>
-          {BRIEF.map((b) => (
-            <div key={b.no} className="flex w-full flex-col items-start" style={{ gap: s(16) }}>
+          {BRIEF.map((b, i) => (
+            // 사선 띠가 지나간 뒤 01 → 02 → 03 차례로 떠오른다
+            <div
+              key={b.no}
+              className="cb-fx-card-rise flex w-full flex-col items-start"
+              style={{ gap: s(16), animationDelay: `${0.32 + i * 0.14}s` }}
+            >
               <div className="flex flex-col items-start whitespace-nowrap" style={{ gap: s(12) }}>
                 <p className="font-chakra font-semibold leading-none" style={{ fontSize: s(64) }}>
                   {b.no}
@@ -282,7 +287,7 @@ export function EndScreen({ onDone, player }: { onDone: () => void; player: Play
         <BigHeading lines={["THANK YOU,", "PILOT."]} size={96} />
         {board !== null && <RankBoard board={board} player={player} />}
       </div>
-      <ActionBar label="RESTART" caption={`AUTO RESET IN ${left}s`} onNext={onDone} flat />
+      <ActionBar label="RESTART" caption={`AUTO RESET IN ${left}s`} onNext={onDone} />
       <CbFooter />
     </UiScreen>
   );

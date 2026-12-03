@@ -30,26 +30,25 @@ export function UiScreen({
   children: ReactNode;
   backdrop?: ReactNode;
   onClick?: () => void;
-  /** 등장 효과. boot = 시안 사선 와이프가 훑고 지나간 뒤 스캔라인이 위→아래로 화면을 켠다 (YOU READY?) */
+  /** 등장 효과. boot = 시안 사선 띠가 오른쪽 → 왼쪽으로 훑고 지나간 자리에 화면이 드러난다 (YOU READY?) */
   enter?: "fade" | "boot";
 }) {
   const boot = enter === "boot";
   return (
     <div
-      className={`absolute inset-0 z-30 overflow-hidden bg-cb-bg leading-[normal] text-cb-text ${
-        boot ? "" : "animate-[ui-fade-in_0.5s_ease-out]"
-      }`}
+      // 바탕(검정)은 처음부터 불투명하게 두고 안쪽만 나타나게 해서, 전환 중 뒤의 3D 바다가 비치지 않게 한다
+      className="absolute inset-0 z-30 overflow-hidden bg-cb-bg leading-[normal] text-cb-text"
       style={ROOT_STYLE}
       onClick={onClick}
       data-no-drag
     >
       {backdrop && (
-        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={BACKDROP_STYLE}>
+        <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 animate-[ui-fade-in_0.5s_ease-out]" style={BACKDROP_STYLE}>
           {backdrop}
         </div>
       )}
       <div
-        className={`absolute inset-0 flex flex-col ${boot ? "cb-fx-scan-reveal" : ""}`}
+        className={`absolute inset-0 flex flex-col ${boot ? "cb-fx-wipe-reveal" : "animate-[ui-fade-in_0.5s_ease-out]"}`}
       >
         {children}
       </div>
@@ -58,7 +57,7 @@ export function UiScreen({
   );
 }
 
-/** 화면 전환 효과: 사선 와이프(NEXT 버튼과 같은 사선) → 스캔라인. 터치를 막지 않는다 */
+/** 화면 전환 효과: 사선 와이프(NEXT 버튼과 같은 사선). 터치를 막지 않는다 */
 function BootFx() {
   return (
     <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden>
@@ -73,11 +72,6 @@ function BootFx() {
       <div
         className="absolute inset-y-0 left-0 w-[40vw] cb-fx-slash-2 opacity-50"
         style={{ background: "#47e4fa", clipPath: "polygon(52% 0, 62% 0, 10% 100%, 0 100%)" }}
-      />
-      {/* 스캔라인: 화면이 켜지는 경계를 따라 내려간다 */}
-      <div
-        className="absolute inset-x-0 top-0 cb-fx-scan-line"
-        style={{ height: 2, background: "#47e4fa", boxShadow: "0 0 12px 3px rgba(71,228,250,0.7)" }}
       />
     </div>
   );

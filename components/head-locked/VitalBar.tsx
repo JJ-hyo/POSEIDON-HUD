@@ -40,41 +40,63 @@ export default function VitalBar({
         ))}
       </div>
 
-      {/* 양옆 장식선: Figma 절대 좌표(1:2166~2169) 기준, 화면 중앙(470.4)에서 좌우 대칭 */}
-      <Line left={pu(50, -151.41)} w={49} h={0} rot="-rotate-90" lineH={49} src="vital-line-l.svg" inset={`0 ${u(-2.69)} -8% ${u(-2.69)}`} />
-      <Line left={pu(50, -94.57)} w={8.82} h={15.277} rot="-rotate-30" lineH={17.64} src="vital-line-l2.svg" inset={`0 ${u(-2.45)} -22.22% ${u(-2.45)}`} />
-      <Line left={pu(50, 94.82)} w={8.82} h={15.277} rot="-rotate-150 -scale-y-100" lineH={17.64} src="vital-line-r2.svg" inset={`0 ${u(-2.45)} -22.22% ${u(-2.45)}`} />
-      <Line left={pu(50, 151.41)} w={49} h={0} rot="-rotate-90 -scale-y-100" lineH={49} src="vital-line-r.svg" inset={`0 ${u(-2.45)} -8% ${u(-2.45)}`} />
+      <VitalLines />
     </HudWidget>
   );
 }
 
-function Line({
-  left,
-  w,
-  h,
-  rot,
-  lineH,
-  src,
-  inset,
-}: {
-  left: string;
-  w: number;
-  h: number;
-  rot: string;
-  lineH: number;
-  src: string;
-  inset: string;
-}) {
+/*
+ * 양옆 장식선 (Figma 1:2166~2169). CSS 회전으로 그리면 iPad Safari에서 사선·오른쪽 선이 사라져서
+ * 회전 없이 Figma 좌표를 그대로 옮긴 SVG 다각형으로 그린다. 좌표 원점 = 프레임 가로 중앙(470.4), 단위 = Figma px.
+ *   긴 선: x 151.41~102.41, y 35.28, 바깥쪽 끝이 가늘고(0.55) 안쪽 끝이 굵다(1.47)
+ *   사선: 위(94.57, 35.28) → 아래(85.75, 50.56), 위가 굵고(0.98) 아래가 가늘다(0.37)
+ */
+const Y = 35.28;
+const half = (n: [number, number], w: number) => [n[0] * w, n[1] * w];
+function lineShapes(sign: 1 | -1) {
+  const x = (v: number) => sign * v;
+  const long = [
+    [x(151.41), Y - 0.28],
+    [x(102.41), Y - 0.73],
+    [x(102.41), Y + 0.73],
+    [x(151.41), Y + 0.28],
+  ];
+  // 사선의 법선 방향(단위 벡터)으로 두께를 준다
+  const top: [number, number] = [x(94.57), Y];
+  const bottom: [number, number] = [x(85.75), Y + 15.28];
+  const dx = bottom[0] - top[0];
+  const dy = bottom[1] - top[1];
+  const len = Math.hypot(dx, dy);
+  const n: [number, number] = [-dy / len, dx / len];
+  const [tx, ty] = half(n, 0.49);
+  const [bx, by] = half(n, 0.19);
+  const slash = [
+    [top[0] + tx, top[1] + ty],
+    [bottom[0] + bx, bottom[1] + by],
+    [bottom[0] - bx, bottom[1] - by],
+    [top[0] - tx, top[1] - ty],
+  ];
+  return [long, slash].map((pts) => pts.map((p) => p.map((v) => v.toFixed(2)).join(",")).join(" "));
+}
+const SHAPES = [...lineShapes(-1), ...lineShapes(1)];
+
+function VitalLines() {
   return (
-    <div className="absolute flex items-center justify-center" style={{ left, top: u(35.28), width: u(w), height: u(h) }}>
-      <div className={`flex-none ${rot}`}>
-        <div className="relative w-0" style={{ height: u(lineH) }}>
-          <div className="absolute" style={{ inset }}>
-            <img alt="" src={`/figma/hud/${src}`} className="block size-full max-w-none" />
-          </div>
-        </div>
-      </div>
-    </div>
+    <svg
+      viewBox="-153 33 306 20"
+      className="pointer-events-none absolute block overflow-visible"
+      style={{
+        left: pu(50, -153),
+        top: u(33),
+        width: u(306),
+        height: u(20),
+        filter: `drop-shadow(0 ${u(1.96)} ${u(0.98)} rgba(0,0,0,0.25))`,
+      }}
+      aria-hidden
+    >
+      {SHAPES.map((pts) => (
+        <polygon key={pts} points={pts} fill="#F8F8F8" />
+      ))}
+    </svg>
   );
 }

@@ -19,6 +19,14 @@ const DURATION = "5s";
 export default function RouteFlow() {
   return (
     <svg viewBox="0 0 893 804" className="pointer-events-none absolute inset-0 size-full" aria-hidden>
+      {/* S/F 마커(Figma 65:2103, 중심 341.3·369.1) 위로는 흐르지 않게 가린다 (글씨가 흐려지지 않도록) */}
+      <defs>
+        <mask id="route-flow-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="893" height="804">
+          <rect width="893" height="804" fill="#fff" />
+          <circle cx="341.3" cy="369.1" r="24" fill="#000" />
+        </mask>
+      </defs>
+      <g mask="url(#route-flow-mask)">
       <g transform="translate(140.4 122.25)" style={{ filter: "drop-shadow(0 0 4px rgba(71,228,250,0.9))" }}>
         {TRAIL.map((t) => (
           <path
@@ -37,6 +45,7 @@ export default function RouteFlow() {
             <animate attributeName="stroke-dashoffset" from={t.len} to={t.len - PERIOD} dur={DURATION} repeatCount="indefinite" />
           </path>
         ))}
+      </g>
       </g>
     </svg>
   );

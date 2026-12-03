@@ -44,12 +44,12 @@ export default function CountdownScreen({ onDone }: { onDone: () => void }) {
       >
         <span className="flex items-center" style={{ gap: s(12) }}>
           <PressIcon />
-          눌러서 전진
+          <span className="animate-[cb-tap-blink_1.6s_ease-in-out_infinite]">눌러서 전진</span>
         </span>
         <span className="opacity-40">·</span>
         <span className="flex items-center" style={{ gap: s(12) }}>
           <TiltIcon />
-          기울여 방향 전환
+          <span className="animate-[cb-tap-blink_1.6s_ease-in-out_infinite]">기울여 방향 전환</span>
         </span>
       </div>
     </div>
@@ -61,8 +61,19 @@ function PressIcon() {
   return (
     <svg viewBox="0 0 32 32" style={{ width: s(32), height: s(32) }} fill="none" aria-hidden>
       <circle cx="16" cy="16" r="5" fill="#47e4fa" />
-      <circle cx="16" cy="16" r="10" stroke="#47e4fa" strokeWidth="2" opacity="0.6" />
-      <circle cx="16" cy="16" r="14.5" stroke="#47e4fa" strokeWidth="1.5" opacity="0.3" />
+      {/* 누를 때 퍼지는 고리 (두 개를 엇갈려 반복) */}
+      {[0, 0.6].map((delay) => (
+        <circle
+          key={delay}
+          cx="16"
+          cy="16"
+          r="13"
+          stroke="#47e4fa"
+          strokeWidth="2"
+          className="animate-[cb-press-ring_1.2s_ease-out_infinite]"
+          style={{ transformBox: "fill-box", transformOrigin: "center", animationDelay: `${delay}s` }}
+        />
+      ))}
     </svg>
   );
 }
@@ -71,7 +82,10 @@ function PressIcon() {
 function TiltIcon() {
   return (
     <svg viewBox="0 0 32 32" style={{ width: s(32), height: s(32) }} fill="none" aria-hidden>
-      <rect x="9" y="7" width="14" height="19" rx="2.5" stroke="#47e4fa" strokeWidth="2" transform="rotate(-18 16 16.5)" />
+      {/* 패드가 좌우로 기울어진다 */}
+      <g className="animate-[cb-tilt_1.6s_ease-in-out_infinite]" style={{ transformBox: "view-box", transformOrigin: "16px 16.5px" }}>
+        <rect x="9" y="7" width="14" height="19" rx="2.5" stroke="#47e4fa" strokeWidth="2" />
+      </g>
       <path d="M4 12.5a13 13 0 0 1 6-7.5" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" />
       <path d="M10.6 2.6 10 5.2l2.6.8" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M28 20a13 13 0 0 1-6 7.5" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" />
