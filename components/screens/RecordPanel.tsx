@@ -73,35 +73,43 @@ export default function RecordPanel({
               SAVED AS <span className="text-ui-cyan">{record.saved.name}</span>
             </p>
           ) : (
-            <form className="flex items-center" onSubmit={submit}>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={NAME_MAX}
-                placeholder={record.saved.name}
-                aria-label="닉네임"
-                autoComplete="off"
-                autoCorrect="off"
-                spellCheck={false}
-                enterKeyHint="done"
-                className="border border-cb-line bg-cb-bg font-chakra text-cb-text outline-none placeholder:text-cb-sub focus:border-ui-cyan"
-                style={{
-                  width: s(300),
-                  height: s(56),
-                  paddingInline: s(20),
-                  // iPad Safari는 16px 미만 입력칸에 포커스하면 화면을 확대하므로 최소 16px
-                  fontSize: `max(16px, ${s(20)})`,
-                  letterSpacing: s(0.8),
-                }}
-              />
-              <button
-                type="submit"
-                disabled={!name.trim() || busy}
-                className="border border-l-0 border-cb-line font-chakra font-semibold text-ui-cyan transition-opacity disabled:opacity-40"
-                style={{ height: s(56), paddingInline: s(24), fontSize: s(16), letterSpacing: s(0.96) }}
-              >
-                {busy ? "…" : "SAVE NAME"}
-              </button>
+            <form className="flex flex-col items-start" style={{ gap: s(6) }} onSubmit={submit}>
+              {/* 어두운 화면에서도 바로 보이도록: 안내 문구 + 시안 테두리 + 밝은 바탕 + 채워진 저장 버튼 */}
+              <label htmlFor="pilot-name" className="flex items-center font-kr font-semibold text-ui-cyan" style={{ gap: s(8), fontSize: s(14) }}>
+                <span className="inline-block animate-pulse rounded-full bg-ui-cyan" style={{ width: s(8), height: s(8) }} />
+                닉네임을 입력하면 순위표에 이름이 올라가요
+              </label>
+              <div className="flex items-stretch">
+                <input
+                  id="pilot-name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={NAME_MAX}
+                  placeholder={`닉네임 입력 (최대 ${NAME_MAX}자)`}
+                  aria-label="닉네임"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
+                  className="border-2 border-ui-cyan bg-[rgba(237,239,236,0.12)] font-chakra font-semibold text-white caret-ui-cyan outline-none placeholder:font-kr placeholder:font-normal placeholder:text-[rgba(237,239,236,0.6)] focus:bg-[rgba(237,239,236,0.2)]"
+                  style={{
+                    width: s(320),
+                    height: s(52),
+                    paddingInline: s(18),
+                    // iPad Safari는 16px 미만 입력칸에 포커스하면 화면을 확대하므로 최소 16px
+                    fontSize: `max(16px, ${s(20)})`,
+                    letterSpacing: s(0.8),
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={!name.trim() || busy}
+                  className="bg-ui-cyan font-chakra font-semibold text-cb-ink transition-opacity disabled:opacity-50"
+                  style={{ height: s(52), paddingInline: s(22), fontSize: s(16), letterSpacing: s(0.96) }}
+                >
+                  {busy ? "…" : "SAVE"}
+                </button>
+              </div>
             </form>
           )}
           {failed && (

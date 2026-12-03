@@ -73,8 +73,9 @@
   환경 변수가 없으면 개발 모드는 메모리 저장, 배포 환경은 저장을 끄고 완주 화면의 기록 패널을 숨긴다.
   닉네임 입력(완주 화면 액션 바 왼쪽)과 전체 순위(종료 화면 오른쪽, 상위 10명 + 이번 체험자 강조)는 Figma에 없는 요소라
   CB v5 톤에 맞춰 사용자 요청으로 추가했다.
-  레이스 중 우하단 경쟁 순위의 상대도 이 기록에서 고른다: 코스 화면에서 `GET /api/records?limit=100`을 받아
-  `race.setRecordOpponents()` → 1위 + 고르게 퍼진 4명이 각자 완주 시간의 일정 속도로 함께 출발. BEST 시간도 DB 1위.
+  레이스 중 우하단 경쟁 순위의 상대도 이 기록에서 고른다: 코스 화면에서 `GET /api/records?spread=4`를 받아
+  `race.setRecordOpponents()` → 전체 순위의 20·40·60·80% 지점 4명이 각자 완주 시간의 일정 속도로 함께 출발
+  (체험자가 많아져도 위아래로 상대가 섞이도록 상위권만 고르지 않는다). BEST 시간은 DB 1위.
   기록이 없거나 저장소가 꺼져 있으면 `race.json`의 가상 상대를 쓴다.
 - **레이스는 사용자가 직접 조종한다** (타임라인 재생 아님). 바라보는 방향으로 기체가 향하고,
   화면(마우스 왼쪽)을 누르고 있는 동안 가속, 떼면 감속해 정지(데스크톱은 Space도 가능).
@@ -107,7 +108,8 @@
   world-locked 위치와 배경 렌더는 rAF에서 DOM/three.js를 직접 갱신하고, head-locked 수치는 10Hz로 state를 갱신한다.
 - 배경 카메라와 마커 투영은 반드시 `lib/projection.ts`의 같은 함수와 FOV를 쓴다.
 - **Figma 수치 그대로 구현**: head-locked HUD는 `DesignFrame`(940.8×529.2 비율 상자) 안에 Figma 위치(%, px)를
-  그대로 쓰고 px은 `u()`(`lib/format.ts`)로 변환한다. 폰트는 Chakra Petch(수치)·Roboto Condensed(라벨)·
+  그대로 쓰고 px은 `u()`(`lib/format.ts`)로 변환한다. 화면이 16:9보다 세로로 길면(iPad 4:3) 위 묶음(Vital·Depth/O2·Lap)은
+  `anchor="top"`, 아래 묶음(속도계·랩타임·순위표·바닥 안내선)은 `anchor="bottom"`으로 화면 끝에 붙인다. 폰트는 Chakra Petch(수치)·Roboto Condensed(라벨)·
   Bruno Ace(핀 거리), 강조색 `#CFFF55`. Figma 에셋은 `public/figma/hud/`.
   Figma에서 좌우 쌍 아이콘은 같은 벡터를 뒤집어 쓰므로 코드에서도 `scaleX(-1)`로 뒤집는다.
 - 배경은 **실시간 3D 수중 공간**이다. 원하는 톤: 어둡고 푸른 수중 동굴/협곡, 위쪽 빛 구멍, 물고기 없음.
@@ -131,7 +133,8 @@
   90°에 가까우면 `screenAngleFix`로 90° 단위 자동 보정.
 - **화면 흐름은 Figma "iPad 12.9" — Cyber Brutalism v5 (auto layout)"(섹션 65:1942) 그대로**:
   01 표지(터치) → 02 YOUR RACE COURSE(지도+정보) → 04 YOU READY?(01·02·03) → HUD 위 3·2·1 → 05 완주 → 06 종료.
-  `components/screens/FlowScreens.tsx`, 공통 요소 `UiKit.tsx`(1366×1024 기준 `s()`, Header 96 / Action bar 104 / Footer 20),
+  `components/screens/FlowScreens.tsx`, 공통 요소 `UiKit.tsx`(1366×1024 기준 `s()`, Header 96 / Action bar 104 / Footer 20 — 틀은 화면 전체를 채우는
+  auto layout이라 iPad 크기·비율이 달라도 잘리지 않음),
   색 토큰 `cb-*`(globals.css), 에셋 `public/figma/cb/`(+ 표지 사진 `public/figma/ui/bg-cave.png`). 일시정지는 "04-P · Paused".
   코스 지도에는 Figma 디더링 셰이더(WebGPU + HTML-in-Canvas, iPad Safari 미지원)가 있어 Figma에서 내보낸 이미지로 대체.
   체험 중 더블 탭(데스크톱 Esc) → 일시정지 메뉴(처음으로/계속하기).

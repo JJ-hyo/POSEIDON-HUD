@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { formatRaceTime } from "@/lib/format";
 import { fetchTopRecords, type TopRecords } from "@/lib/records";
-import { ActionBar, CbFooter, CbHeader, CoverBackdrop, Cross, NextTapZone, PhotoBackdrop, s, UiScreen } from "./UiKit";
+import { ActionBar, CbFooter, CbHeader, CoverBackdrop, Cross, NextTapZone, PhotoBackdrop, s, UI_W, UiScreen } from "./UiKit";
 import RecordPanel, { type RecordState } from "./RecordPanel";
 
 /**
@@ -75,19 +75,20 @@ export function CourseScreen({ onNext, onBack }: { onNext: () => void; onBack: (
             ))}
           </div>
         </div>
-        <div className="flex h-full min-w-0 flex-1 items-center justify-center overflow-hidden bg-cb-panel">
+        {/* 지도 칸은 화면 비율에 따라 크기가 바뀌므로 칸을 꽉 채우고(cover) 코스가 있는 가운데를 기준으로 자른다 */}
+        <div className="relative h-full min-w-0 flex-1 overflow-hidden bg-cb-panel">
           <img
             alt="St. Paul's Bay 코스 지도"
             src="/figma/cb/course-map.png"
-            className="block max-w-none shrink-0"
-            style={{ width: s(893), height: s(804) }}
+            className="absolute inset-0 block size-full max-w-none object-cover"
+            style={{ objectPosition: "50% 45%" }}
           />
         </div>
       </div>
       <ActionBar label="NEXT" onNext={onNext} />
       <CbFooter />
-      <Cross left={`calc(33.33% + var(--s) * 9.17)`} top={87.5} />
-      <Cross left={`calc(33.33% + var(--s) * 9.17)`} top={892.5} />
+      <Cross left={s(464.5)} top={87.5} />
+      <Cross left={s(464.5)} bottom={115.5} />
       <NextTapZone onNext={onNext} />
     </UiScreen>
   );
@@ -114,7 +115,7 @@ export function BriefingScreen({ onNext, onBack }: { onNext: () => void; onBack:
   return (
     <UiScreen>
       <CbHeader onBack={onBack} />
-      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-h-0 w-full flex-1 flex-col">
         <div className="flex min-h-0 w-full flex-1 flex-col items-start" style={{ paddingTop: s(64), paddingInline: s(64) }}>
           <BigHeading lines={["YOU", "READY?"]} size={96} />
         </div>
@@ -144,7 +145,6 @@ export function BriefingScreen({ onNext, onBack }: { onNext: () => void; onBack:
         </p>
       </ActionBar>
       <CbFooter />
-      <ColumnCrosses />
       <NextTapZone onNext={onNext} />
     </UiScreen>
   );
@@ -177,7 +177,7 @@ export function CompleteScreen({
       }
     >
       <CbHeader />
-      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden whitespace-nowrap">
+      <div className="relative flex min-h-0 w-full flex-1 flex-col whitespace-nowrap">
         <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center" style={{ gap: s(8) }}>
           <p
             className="font-chakra font-semibold italic leading-none tabular-nums"
@@ -200,7 +200,6 @@ export function CompleteScreen({
         <RecordPanel record={record} onRename={onRename} />
       </ActionBar>
       <CbFooter />
-      <ColumnCrosses />
     </UiScreen>
   );
 }
@@ -272,7 +271,7 @@ export function EndScreen({ onDone, player }: { onDone: () => void; player: Play
         </div>
         {board !== null && <RankBoard board={board} player={player} />}
       </div>
-      <ActionBar label="RESTART" onNext={onDone} />
+      <ActionBar label="RESTART" onNext={onDone} flat />
       <CbFooter />
     </UiScreen>
   );
@@ -351,16 +350,16 @@ function BigHeading({ lines, size }: { lines: string[]; size: number }) {
   );
 }
 
-/** 세 칸 줄 (높이 270, 위 테두리, 칸 사이 세로선) */
+/** 세 칸 줄 (높이 270, 위 테두리, 칸 사이 세로선). 칸 너비는 Figma 비율(472:448:446)로 화면 너비에 맞춘다 */
 function ThreeColumns({ children, padY }: { children: ReactNode[]; padY?: number }) {
   return (
-    <div className="flex w-full shrink-0 items-start overflow-hidden border-t border-cb-line" style={{ height: s(270) }}>
+    <div className="relative flex w-full shrink-0 items-start border-t border-cb-line" style={{ height: s(270) }}>
       {children.map((child, i) => (
         <div
           key={i}
-          className={`flex h-full shrink-0 flex-col overflow-hidden ${i < 2 ? "border-r border-cb-line" : ""} ${padY ? "justify-center" : "items-start"}`}
+          className={`flex h-full min-w-0 flex-col overflow-hidden ${i < 2 ? "border-r border-cb-line" : ""} ${padY ? "justify-center" : "items-start"}`}
           style={{
-            width: s(COLS[i].width),
+            width: `${(COLS[i].width / UI_W) * 100}%`,
             paddingLeft: s(COLS[i].pl),
             paddingRight: s(COLS[i].pr),
             paddingTop: s(padY ?? 36),
@@ -370,18 +369,13 @@ function ThreeColumns({ children, padY }: { children: ReactNode[]; padY?: number
           {child}
         </div>
       ))}
+      {/* 칸 경계 위아래 교차점 십자 (Cross 65:2178~2181) */}
+      {[COLS[0].width, COLS[0].width + COLS[1].width].map((x) => (
+        <div key={x}>
+          <Cross left={`calc(${(x / UI_W) * 100}% - ${s(8.5)})`} top={-8.5} />
+          <Cross left={`calc(${(x / UI_W) * 100}% - ${s(8.5)})`} bottom={-8.5} />
+        </div>
+      ))}
     </div>
-  );
-}
-
-/** 세 칸 줄의 교차점 십자 (Cross 65:2178~2181) */
-function ColumnCrosses() {
-  return (
-    <>
-      <Cross left="calc(33.33% + var(--s) * 8.17)" top={622.5} />
-      <Cross left="calc(33.33% + var(--s) * 8.17)" top={892.5} />
-      <Cross left="calc(66.67% + var(--s) * 0.83)" top={622.5} />
-      <Cross left="calc(66.67% + var(--s) * 0.83)" top={892.5} />
-    </>
   );
 }

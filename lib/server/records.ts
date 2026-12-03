@@ -137,26 +137,48 @@ export async function renameRecord(id: string, name: string): Promise<SavedRecor
   return { id, pilotNo: Number(rec.pilotNo), name, ...(await rankOf(s, id)) };
 }
 
+type RankedRecord = RaceRecord & { rank: number };
+
+function toRecord(r: Record<string, unknown>, rank: number): RankedRecord {
+  return {
+    rank,
+    name: String(r.name),
+    time: Number(r.time),
+    checkpoints: Number(r.checkpoints),
+    topKmh: Number(r.topKmh),
+    distanceKm: Number(r.distanceKm),
+    createdAt: String(r.createdAt),
+  };
+}
+
+async function recordsAt(s: Store, ranks: number[]): Promise<RankedRecord[]> {
+  const ids = await Promise.all(ranks.map((r) => s.zrange(KEY_BOARD, r - 1, r - 1).then((x) => x[0])));
+  const recs = await Promise.all(ids.map((id) => (id ? s.hgetall(recKey(id)) : null)));
+  return recs.flatMap((r, i) => (r ? [toRecord(r, ranks[i])] : []));
+}
+
 /** 순위표 상위 n개 (id는 내보내지 않는다) */
-export async function topRecords(limit: number): Promise<{ total: number; records: (RaceRecord & { rank: number })[] } | null> {
+export async function topRecords(limit: number): Promise<{ total: number; records: RankedRecord[] } | null> {
   const s = store();
   if (!s) return null;
-  const [ids, total] = await Promise.all([s.zrange(KEY_BOARD, 0, limit - 1), s.zcard(KEY_BOARD)]);
-  const recs = await Promise.all(ids.map((id) => s.hgetall(recKey(id))));
-  const records = recs.flatMap((r, i) =>
-    r
-      ? [
-          {
-            rank: i + 1,
-            name: String(r.name),
-            time: Number(r.time),
-            checkpoints: Number(r.checkpoints),
-            topKmh: Number(r.topKmh),
-            distanceKm: Number(r.distanceKm),
-            createdAt: String(r.createdAt),
-          },
-        ]
-      : [],
-  );
-  return { total, records };
+  const total = await s.zcard(KEY_BOARD);
+  const n = Math.min(limit, total);
+  return { total, records: await recordsAt(s, Array.from({ length: n }, (_, i) => i + 1)) };
+}
+
+/**
+ * 레이스 상대용: 전체 순위를 고르게 나눈 중간 순위대 기록 count개 + 1위 기록.
+ * 예) 4명이면 상위 20·40·60·80% 지점 → 보통 실력의 체험자는 위로 2명, 아래로 2명을 두고 달린다.
+ */
+export async function spreadRecords(count: number): Promise<{ total: number; best: RankedRecord | null; records: RankedRecord[] } | null> {
+  const s = store();
+  if (!s) return null;
+  const total = await s.zcard(KEY_BOARD);
+  if (total === 0) return { total, best: null, records: [] };
+  const ranks =
+    total <= count
+      ? Array.from({ length: total }, (_, i) => i + 1)
+      : [...new Set(Array.from({ length: count }, (_, k) => Math.min(total, Math.max(1, Math.round(((k + 1) * total) / (count + 1))))))];
+  const [best] = await recordsAt(s, [1]);
+  return { total, best: best ?? null, records: await recordsAt(s, ranks) };
 }

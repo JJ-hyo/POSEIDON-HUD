@@ -50,10 +50,18 @@ export default function HeadLayer() {
   return (
     <div className="pointer-events-none absolute inset-0 select-none">
       <VisorFrame />
-      <DesignFrame>
-        <ArGuide bearing={frame.guideBearing} />
+      {/* 화면 비율이 16:9가 아니면 위 묶음은 위쪽 끝, 아래 묶음은 아래쪽 끝에 붙인다 (iPad 4:3에서 빈 띠 방지) */}
+      <DesignFrame anchor="center">
         <AngleGuide expanded={frame.angleShift} />
+      </DesignFrame>
+      {/* 바닥 안내선은 아래 계기들과 겹치지 않도록 같은 묶음 */}
+      <DesignFrame anchor="bottom">
+        <ArGuide bearing={frame.guideBearing} />
         <Speedometer speed={frame.speedKmh} />
+        <LapTimes lapTime={frame.lapTime} bestTime={frame.bestTime} emphasized={isEmphasized("lapTime")} onTap={emphasize} />
+        <Leaderboard entries={frame.leaderboard} emphasized={isEmphasized("position")} onTap={emphasize} />
+      </DesignFrame>
+      <DesignFrame anchor="top">
         <VitalBar vital={frame.vital} emphasized={isEmphasized("vital")} onTap={emphasize} />
         <StatusIndicators
           depth={frame.depth}
@@ -69,8 +77,6 @@ export default function HeadLayer() {
           emphasizedLap={isEmphasized("lap")}
           onTap={emphasize}
         />
-        <LapTimes lapTime={frame.lapTime} bestTime={frame.bestTime} emphasized={isEmphasized("lapTime")} onTap={emphasize} />
-        <Leaderboard entries={frame.leaderboard} emphasized={isEmphasized("position")} onTap={emphasize} />
       </DesignFrame>
       <CollisionEdge level={frame.collisionLevel} />
     </div>

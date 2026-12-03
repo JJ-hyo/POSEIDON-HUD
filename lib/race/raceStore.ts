@@ -110,13 +110,6 @@ function makeOpponents(): Opponent[] {
 }
 
 /** 순위표(빠른 순)에서 상대 4명을 고른다: 1위 + 나머지는 고르게 퍼지게 (다양한 실력대와 겨룸) */
-function pickOpponents(records: { name: string; time: number }[], count = 4) {
-  if (records.length <= count) return records;
-  const picks = new Set<number>();
-  for (let k = 0; k < count; k++) picks.add(Math.round((k * (records.length - 1)) / (count - 1)));
-  return [...picks].map((i) => records[i]);
-}
-
 function emphasize(id: HudElementId) {
   state.emphasisUntil[id] = state.elapsed + EMPHASIS_SEC;
 }
@@ -149,13 +142,14 @@ export const race = {
   },
 
   /**
-   * 레이스 중 우하단 경쟁 순위의 상대를 실제 체험 기록(빠른 순)으로 정한다. 다음 reset()부터 적용.
-   * 빈 배열이면 race.json의 가상 상대로 돌아간다.
+   * 레이스 중 우하단 경쟁 순위의 상대를 실제 체험 기록으로 정한다. 다음 reset()부터 적용.
+   * records는 서버가 전체 순위에서 고르게 뽑은 중간 순위대 기록(/api/records?spread=4)이라
+   * 체험자 위아래로 상대가 섞인다. bestTime은 HUD의 BEST TIME(DB 1위). 빈 배열이면 race.json의 가상 상대.
    */
-  setRecordOpponents(records: { name: string; time: number }[]) {
+  setRecordOpponents(records: { name: string; time: number }[], bestTime: number | null = null) {
     const valid = records.filter((r) => Number.isFinite(r.time) && r.time > 0);
-    recordOpponents = pickOpponents(valid).map((r) => ({ name: r.name, lapTime: r.time }));
-    recordBest = valid.length > 0 ? Math.min(...valid.map((r) => r.time)) : null;
+    recordOpponents = valid.map((r) => ({ name: r.name, lapTime: r.time }));
+    recordBest = bestTime && bestTime > 0 ? bestTime : valid.length > 0 ? Math.min(...valid.map((r) => r.time)) : null;
   },
 
   reset() {

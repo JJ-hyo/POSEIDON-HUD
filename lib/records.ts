@@ -29,6 +29,20 @@ export async function fetchTopRecords(limit = 10): Promise<TopRecords | null> {
   }
 }
 
+export interface SpreadRecords extends TopRecords {
+  best: (RaceRecord & { rank: number }) | null;
+}
+
+/** 레이스 상대용: 전체 순위에 고르게 퍼진 기록 count개 + 1위. 실패하면 null */
+export async function fetchSpreadRecords(count = 4): Promise<SpreadRecords | null> {
+  try {
+    const res = await fetch(`/api/records?spread=${count}`, { cache: "no-store" });
+    return res.ok ? ((await res.json()) as SpreadRecords) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function renameRecord(id: string, name: string): Promise<SavedRecord | null> {
   try {
     const res = await fetch(`/api/records/${id}`, {

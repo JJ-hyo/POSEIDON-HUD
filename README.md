@@ -113,6 +113,7 @@ public/audio/bgm.mp3    배경 음악 (원본 wav에서 128kbps로 변환)
 | API | 용도 |
 |---|---|
 | `GET /api/records?limit=10` | 순위표 (빠른 순, 최대 100) |
+| `GET /api/records?spread=4` | 레이스 상대용: 전체 순위 20·40·60·80% 지점 기록 + 1위(`best`) |
 | `POST /api/records` | 완주 기록 저장 → 자동 이름 `PILOT #001`, 순위 반환 |
 | `PATCH /api/records/<id>` | 닉네임 등록 (저장 후 30분 안, 최대 12자) |
 

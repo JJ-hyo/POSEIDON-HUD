@@ -1,10 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createRecord, parseInput, recordsEnabled, topRecords } from "@/lib/server/records";
+import { createRecord, parseInput, recordsEnabled, spreadRecords, topRecords } from "@/lib/server/records";
 
 const DISABLED = { error: "records-disabled" };
 
-/** 순위표: GET /api/records?limit=10 */
+/** 순위표: GET /api/records?limit=10 · 레이스 상대(전체 순위에 고르게 퍼진 기록): GET /api/records?spread=4 */
 export async function GET(request: NextRequest) {
+  const spread = Number(request.nextUrl.searchParams.get("spread"));
+  if (spread > 0) {
+    const picked = await spreadRecords(Math.min(10, Math.floor(spread)));
+    if (!picked) return NextResponse.json(DISABLED, { status: 503 });
+    return NextResponse.json(picked, { headers: { "Cache-Control": "no-store" } });
+  }
   const limit = Math.min(100, Math.max(1, Number(request.nextUrl.searchParams.get("limit")) || 10));
   const top = await topRecords(limit);
   if (!top) return NextResponse.json(DISABLED, { status: 503 });

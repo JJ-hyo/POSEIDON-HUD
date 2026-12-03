@@ -12,7 +12,7 @@ import { TOTAL_CHECKPOINTS } from "@/lib/race/course";
 import { raceConfig } from "@/lib/data";
 import { cameraFov, CAMERA_FOV_DEG } from "@/lib/projection";
 import { sound } from "@/lib/audio";
-import { fetchTopRecords, renameRecord, saveRecord } from "@/lib/records";
+import { fetchSpreadRecords, renameRecord, saveRecord } from "@/lib/records";
 import { useRafLoop } from "@/lib/useRafLoop";
 import { DESIGN_H, DESIGN_W } from "@/lib/format";
 import type { AppPhase, InputMode } from "@/types/view";
@@ -72,13 +72,14 @@ export default function PoseidonApp() {
   useDeviceOrientation(mode === "sensor" && inRace, fallbackToDrag);
   useDragOrientation(rootRef, mode === "drag" && inRace);
 
-  // 레이스 중 경쟁 순위 상대 = 실제 체험 기록. 코스 화면에 들어올 때 미리 받아 두고 카운트다운의 reset()에서 적용.
+  // 레이스 중 경쟁 순위 상대 = 실제 체험 기록 중 전체 순위 20·40·60·80% 지점의 4명(체험자 위아래로 섞이게).
+  // 코스 화면에 들어올 때 미리 받아 두고 카운트다운의 reset()에서 적용.
   // 저장소가 꺼져 있거나 실패하면 race.json의 가상 상대를 쓴다.
   useEffect(() => {
     if (phase !== "course") return;
     let alive = true;
-    fetchTopRecords(100).then((top) => {
-      if (alive) race.setRecordOpponents(top?.records ?? []);
+    fetchSpreadRecords(4).then((picked) => {
+      if (alive) race.setRecordOpponents(picked?.records ?? [], picked?.best?.time ?? null);
     });
     return () => {
       alive = false;

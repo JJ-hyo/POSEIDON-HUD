@@ -40,11 +40,11 @@ export default function VitalBar({
         ))}
       </div>
 
-      {/* 양옆 장식선 */}
-      <Line left={pu(20, 130.83)} w={49} h={0} rot="-rotate-90" lineH={49} src="vital-line-l.svg" inset={`0 ${u(-2.69)} -8% ${u(-2.69)}`} />
-      <Line left={pu(20, 187.67)} w={8.82} h={15.277} rot="-rotate-30" lineH={17.64} src="vital-line-l2.svg" inset={`0 ${u(-2.45)} -22.22% ${u(-2.45)}`} />
-      <Line left={pu(60, -8.08)} w={8.82} h={15.277} rot="-rotate-150 -scale-y-100" lineH={17.64} src="vital-line-r2.svg" inset={`0 ${u(-2.45)} -22.22% ${u(-2.45)}`} />
-      <Line left={pu(60, 8.33)} w={49} h={0} rot="-rotate-90 -scale-y-100" lineH={49} src="vital-line-r.svg" inset={`0 ${u(-2.45)} -8% ${u(-2.45)}`} />
+      {/* 양옆 장식선: Figma 절대 좌표(1:2166~2169) 기준, 화면 중앙(470.4)에서 좌우 대칭 */}
+      <Line left={pu(50, -151.41)} w={49} h={0} rot="-rotate-90" lineH={49} src="vital-line-l.svg" inset={`0 ${u(-2.69)} -8% ${u(-2.69)}`} />
+      <Line left={pu(50, -94.57)} w={8.82} h={15.277} rot="-rotate-30" lineH={17.64} src="vital-line-l2.svg" inset={`0 ${u(-2.45)} -22.22% ${u(-2.45)}`} />
+      <Line left={pu(50, 94.82)} w={8.82} h={15.277} rot="-rotate-150 -scale-y-100" lineH={17.64} src="vital-line-r2.svg" inset={`0 ${u(-2.45)} -22.22% ${u(-2.45)}`} />
+      <Line left={pu(50, 151.41)} w={49} h={0} rot="-rotate-90 -scale-y-100" lineH={49} src="vital-line-r.svg" inset={`0 ${u(-2.45)} -8% ${u(-2.45)}`} />
     </HudWidget>
   );
 }

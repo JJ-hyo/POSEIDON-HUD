@@ -4,7 +4,8 @@ import type { CSSProperties, ReactNode } from "react";
 /**
  * Figma "iPad 12.9" — Cyber Brutalism v5 (auto layout)" (섹션 65:1942) 화면 공통 요소.
  * 화면 안 요소는 Figma px 그대로 쓰고 s()로 변환한다 (--s = 화면에 맞춘 Figma 1px 길이).
- * 1366×1024 프레임은 세로로 Header(96) → Body(남은 높이) → Action bar(104) → Footer(20) 순서.
+ * 틀은 Figma auto layout처럼 화면 전체를 채운다: 세로로 Header(96) → Body(남은 높이) → Action bar(104) → Footer(20),
+ * 가로는 화면 끝까지. 그래서 iPad 크기·비율(12.9" 4:3, 11"·Air 약 1.43:1, Safari 주소창 유무)이 달라도 잘리거나 비지 않는다.
  */
 export const UI_W = 1366;
 export const UI_H = 1024;
@@ -19,7 +20,7 @@ const BACKDROP_STYLE = {
   height: `calc(var(--s) * ${UI_H})`,
 } as CSSProperties;
 
-/** 화면 전체(배경은 화면 끝까지 채움) + 가운데 1366×1024 디자인 프레임 (세로 auto layout) */
+/** 화면 전체(배경은 화면 끝까지 채움) + 화면 크기에 맞춰 늘어나는 세로 auto layout 틀 */
 export function UiScreen({
   children,
   backdrop,
@@ -41,10 +42,7 @@ export function UiScreen({
           {backdrop}
         </div>
       )}
-      <div
-        className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col"
-        style={{ width: s(UI_W), height: s(UI_H) }}
-      >
+      <div className="absolute inset-0 flex flex-col">
         {children}
       </div>
     </div>
@@ -117,34 +115,49 @@ export function CbHeader({ onBack }: { onBack?: () => void }) {
   );
 }
 
-/** Action bar (높이 104, 위 테두리): 왼쪽 내용 + 오른쪽 시안색 버튼(320×103) */
+/**
+ * Action bar (높이 104, 위 테두리): 왼쪽 내용 + 오른쪽 시안색 버튼(320×103).
+ * 버튼은 Figma 84:1858처럼 왼쪽이 사선으로 잘린 그라데이션(배경이 왼쪽으로 59px 더 나옴). 종료 화면은 직사각형(flat).
+ */
 export function ActionBar({
   label,
   caption,
   onNext,
+  flat,
   children,
 }: {
   label: string;
   caption?: string;
   onNext: () => void;
+  flat?: boolean;
   children?: ReactNode;
 }) {
   return (
     <div className="relative flex w-full shrink-0 items-end border-t border-cb-line" style={{ height: s(104) }}>
-      <div className="flex h-full min-w-0 flex-1 items-center" style={{ paddingLeft: s(64) }}>
+      <div className="flex h-full min-w-0 flex-1 items-center" style={{ paddingLeft: s(64), paddingRight: flat ? s(24) : s(83) }}>
         {children}
       </div>
       <button
         type="button"
         aria-label={label}
-        className="flex shrink-0 cursor-pointer items-center justify-between bg-ui-cyan text-left font-chakra font-semibold text-cb-ink"
-        style={{ width: s(320), height: s(103), paddingInline: s(28) }}
+        className={`relative flex shrink-0 cursor-pointer items-center justify-between text-left font-chakra font-semibold text-cb-ink ${
+          flat ? "bg-ui-cyan" : ""
+        }`}
+        style={{ width: s(320), height: s(103), paddingLeft: flat ? s(28) : s(54), paddingRight: s(28) }}
         onClick={(e) => {
           e.stopPropagation();
           onNext();
         }}
       >
-        <span className="flex flex-col items-start" style={{ gap: s(4) }}>
+        {!flat && (
+          <img
+            alt=""
+            src="/figma/cb/next-bg.svg"
+            className="pointer-events-none absolute top-0 block max-w-none"
+            style={{ left: s(-59), width: s(379), height: s(103) }}
+          />
+        )}
+        <span className="relative flex flex-col items-start" style={{ gap: s(4) }}>
           {caption && (
             <span className="whitespace-nowrap opacity-60" style={{ fontSize: s(12), letterSpacing: s(0.72) }}>
               {caption}
@@ -154,40 +167,66 @@ export function ActionBar({
             {label}
           </span>
         </span>
-        <img alt="" src="/figma/cb/icon-arrow-right.svg" className="block max-w-none" style={{ width: s(48), height: s(48) }} />
+        <img alt="" src="/figma/cb/icon-arrow-right.svg" className="relative block max-w-none" style={{ width: s(48), height: s(48) }} />
       </button>
     </div>
   );
 }
 
-/** Footer (높이 20): 양 끝 경고 줄무늬 + 위쪽 구분선 */
+/** Footer (84:1692, 높이 20): 양 끝 경고 줄무늬. 바깥쪽은 선명하고 안쪽으로 갈수록 흐려진다 */
 export function CbFooter() {
   return (
     <div className="relative flex w-full shrink-0 items-center bg-cb-bg" style={{ height: s(20) }}>
-      <Hazard />
+      <Hazard mirrored />
       <div className="h-full flex-1" />
       <Hazard />
-      <div className="absolute left-0 top-0 w-full bg-cb-line" style={{ height: s(1) }} />
     </div>
   );
 }
 
-function Hazard() {
+/** 오른쪽 기준 줄무늬 (선명한 쪽이 오른쪽 끝). mirrored면 좌우 반전해 왼쪽 끝에 둔다 */
+function Hazard({ mirrored }: { mirrored?: boolean }) {
+  const stripes = (
+    <img alt="" src="/figma/cb/stripes.svg" className="absolute left-0 top-0 block max-w-none" style={{ width: s(352), height: s(40) }} />
+  );
   return (
-    <div className="relative shrink-0 overflow-hidden" style={{ width: s(320), height: s(20) }}>
-      <img alt="" src="/figma/cb/stripes.svg" className="absolute left-0 top-0 block max-w-none" style={{ width: s(352), height: s(40) }} />
+    <div
+      className="relative shrink-0 overflow-hidden"
+      style={{ width: s(320), height: s(20), transform: mirrored ? "scaleX(-1)" : undefined }}
+    >
+      {/* 흐린 줄무늬: 가운데쪽에서 점점 사라짐 */}
+      <div
+        className="absolute inset-0"
+        style={{
+          filter: `blur(${s(5)})`,
+          maskImage: "linear-gradient(90deg, transparent 0%, #000 45%, #000 100%)",
+          WebkitMaskImage: "linear-gradient(90deg, transparent 0%, #000 45%, #000 100%)",
+        }}
+      >
+        {stripes}
+      </div>
+      {/* 선명한 줄무늬: 바깥쪽 절반 */}
+      <div
+        className="absolute inset-0"
+        style={{
+          maskImage: "linear-gradient(90deg, transparent 40%, #000 70%)",
+          WebkitMaskImage: "linear-gradient(90deg, transparent 40%, #000 70%)",
+        }}
+      >
+        {stripes}
+      </div>
     </div>
   );
 }
 
 /** 칸 교차점 십자 표시 (44:1373) — 프레임 기준 절대 위치 */
-export function Cross({ left, top }: { left: string; top: number }) {
+export function Cross({ left, top, bottom }: { left: string; top?: number; bottom?: number }) {
   return (
     <img
       alt=""
       src="/figma/cb/cross.svg"
       className="pointer-events-none absolute block max-w-none"
-      style={{ left, top: s(top), width: s(16), height: s(16) }}
+      style={{ left, top: top === undefined ? undefined : s(top), bottom: bottom === undefined ? undefined : s(bottom), width: s(16), height: s(16) }}
     />
   );
 }
@@ -200,7 +239,7 @@ export function NextTapZone({ onNext }: { onNext: () => void }) {
       aria-label="다음"
       tabIndex={-1}
       className="absolute cursor-pointer bg-transparent"
-      style={{ left: "50%", top: s(96), width: s(683), height: s(908) }}
+      style={{ left: "50%", right: 0, top: s(96), bottom: s(20) }}
       onClick={(e) => {
         e.stopPropagation();
         onNext();
