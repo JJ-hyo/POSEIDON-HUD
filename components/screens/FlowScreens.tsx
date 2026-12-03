@@ -6,6 +6,7 @@ import { formatRaceTime } from "@/lib/format";
 import { fetchTopRecords, type TopRecords } from "@/lib/records";
 import { ActionBar, CbFooter, CbHeader, CoverBackdrop, Cross, NextTapZone, PhotoBackdrop, s, UI_W, UiScreen } from "./UiKit";
 import RecordPanel, { type RecordState } from "./RecordPanel";
+import RouteFlow from "./RouteFlow";
 
 /**
  * Figma "iPad 12.9" — Cyber Brutalism v5 (auto layout)" 화면들 (섹션 65:1942)
@@ -22,7 +23,9 @@ export function CoverScreen({ onStart }: { onStart: () => void }) {
         className="relative flex w-full flex-1 flex-col items-center justify-end whitespace-nowrap font-chakra"
         style={{ gap: s(16), paddingBottom: s(100), paddingInline: s(64) }}
       >
-        <p style={{ fontSize: s(20), letterSpacing: s(1.2) }}>TAP ANYWHERE TO START</p>
+        <p className="animate-[cb-tap-blink_1.6s_ease-in-out_infinite]" style={{ fontSize: s(20), letterSpacing: s(1.2) }}>
+          TAP ANYWHERE TO START
+        </p>
         <p className="text-center font-semibold" style={{ fontSize: s(56) }}>
           HUD EXPERIENCE
         </p>
@@ -76,13 +79,20 @@ export function CourseScreen({ onNext, onBack }: { onNext: () => void; onBack: (
           </div>
         </div>
         {/* 지도 칸은 화면 비율에 따라 크기가 바뀌므로 칸을 꽉 채우고(cover) 코스가 있는 가운데를 기준으로 자른다 */}
-        <div className="relative h-full min-w-0 flex-1 overflow-hidden bg-cb-panel">
-          <img
-            alt="St. Paul's Bay 코스 지도"
-            src="/figma/cb/course-map.png"
-            className="absolute inset-0 block size-full max-w-none object-cover"
-            style={{ objectPosition: "50% 45%" }}
-          />
+        <div className="relative h-full min-w-0 flex-1 overflow-hidden bg-cb-panel [container-type:size]">
+          {/* cover와 같은 크기 계산을 직접 해서 지도 이미지와 루트 흐름(SVG)이 정확히 겹치게 한다 */}
+          <div
+            className="absolute"
+            style={{
+              width: "max(100cqw, 100cqh * 893 / 804)",
+              height: "max(100cqh, 100cqw * 804 / 893)",
+              left: "calc((100cqw - max(100cqw, 100cqh * 893 / 804)) / 2)",
+              top: "calc((100cqh - max(100cqh, 100cqw * 804 / 893)) * 0.45)",
+            }}
+          >
+            <img alt="St. Paul's Bay 코스 지도" src="/figma/cb/course-map.png" className="absolute inset-0 block size-full max-w-none" />
+            <RouteFlow />
+          </div>
         </div>
       </div>
       <ActionBar label="NEXT" onNext={onNext} />
@@ -96,7 +106,7 @@ export function CourseScreen({ onNext, onBack }: { onNext: () => void; onBack: (
 
 const BRIEF = [
   { no: "01", title: "안내선을 따라가세요", body: ["바닥에 보이는 안내선이 레이스 코스입니다.", "선을 벗어나지 않게 달리세요."] },
-  { no: "02", title: "게이트 5개를 모두 통과하세요", body: ["1번부터 5번까지", "번호 순서대로 지나가세요."] },
+  { no: "02", title: "체크포인트 5개를 모두 통과하세요", body: ["1번부터 5번까지", "번호 순서대로 지나가세요."] },
   {
     no: "03",
     title: "빨간 경고가 뜨면 속도를 줄이세요",
@@ -113,7 +123,7 @@ const COLS = [
 /** 04 · Take control (65:2141): YOU READY? + 01·02·03 */
 export function BriefingScreen({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
   return (
-    <UiScreen>
+    <UiScreen enter="boot">
       <CbHeader onBack={onBack} />
       <div className="relative flex min-h-0 w-full flex-1 flex-col">
         <div className="flex min-h-0 w-full flex-1 flex-col items-start" style={{ paddingTop: s(64), paddingInline: s(64) }}>
@@ -141,7 +151,7 @@ export function BriefingScreen({ onNext, onBack }: { onNext: () => void; onBack:
       </div>
       <ActionBar label="START" caption="HUD SIMULATION" onNext={onNext}>
         <p className="whitespace-nowrap font-kr font-semibold" style={{ fontSize: s(20) }}>
-          START를 누르면 HUD 레이싱 시뮬레이션이 바로 시작됩니다.
+          START를 누르면 HUD 레이싱 시뮬레이션이 시작됩니다.
         </p>
       </ActionBar>
       <CbFooter />
@@ -235,16 +245,22 @@ export interface PlayerRank {
 /** 순위표에 보여 줄 개수 */
 const BOARD_SIZE = 10;
 /** 종료 화면에서 자동으로 표지로 돌아가는 시간 (순위표를 볼 수 있게 넉넉히) */
-const END_AUTO_RETURN_MS = 45000;
+const END_AUTO_RETURN_SEC = 20;
 
 /** 06 · End (65:2250): THANK YOU, PILOT. + 전체 순위(Figma에 없는 요소, 같은 톤) */
 export function EndScreen({ onDone, player }: { onDone: () => void; player: PlayerRank | null }) {
   const [board, setBoard] = useState<TopRecords | null | "loading">("loading");
+  const [left, setLeft] = useState(END_AUTO_RETURN_SEC);
 
+  // RESTART를 누르지 않아도 END_AUTO_RETURN_SEC초 뒤 표지로 (버튼에 남은 초 표시)
   useEffect(() => {
-    const id = window.setTimeout(onDone, END_AUTO_RETURN_MS);
+    if (left <= 0) {
+      onDone();
+      return;
+    }
+    const id = window.setTimeout(() => setLeft((n) => n - 1), 1000);
     return () => window.clearTimeout(id);
-  }, [onDone]);
+  }, [left, onDone]);
 
   useEffect(() => {
     let alive = true;
@@ -261,17 +277,12 @@ export function EndScreen({ onDone, player }: { onDone: () => void; player: Play
       }
     >
       <CbHeader />
+      {/* 제목과 순위표의 윗선을 맞춘다 */}
       <div className="relative flex min-h-0 w-full flex-1 items-start justify-between overflow-hidden" style={{ paddingTop: s(100), paddingInline: s(64) }}>
-        <div className="flex flex-col items-start whitespace-nowrap" style={{ gap: s(24) }}>
-          <BigHeading lines={["THANK YOU,", "PILOT."]} size={96} />
-          <div className="font-kr text-cb-sub" style={{ fontSize: s(16), lineHeight: 1.6 }}>
-            <p>HUD 체험이 모두 끝났습니다.</p>
-            <p>다음 파일럿을 위해 RESTART를 눌러 주세요.</p>
-          </div>
-        </div>
+        <BigHeading lines={["THANK YOU,", "PILOT."]} size={96} />
         {board !== null && <RankBoard board={board} player={player} />}
       </div>
-      <ActionBar label="RESTART" onNext={onDone} flat />
+      <ActionBar label="RESTART" caption={`AUTO RESET IN ${left}s`} onNext={onDone} flat />
       <CbFooter />
     </UiScreen>
   );
@@ -284,7 +295,7 @@ function RankBoard({ board, player }: { board: TopRecords | "loading"; player: P
   const playerOutside = player !== null && player.rank > rows.length && board !== "loading";
 
   return (
-    <div className="flex shrink-0 flex-col font-chakra" style={{ width: s(520), marginTop: s(-36) }}>
+    <div className="flex shrink-0 flex-col font-chakra" style={{ width: s(520), marginTop: s(6) }}>
       <div className="flex items-baseline justify-between whitespace-nowrap" style={{ paddingBottom: s(16) }}>
         <p className="font-semibold" style={{ fontSize: s(20), letterSpacing: s(1.2) }}>
           OVERALL RANKING

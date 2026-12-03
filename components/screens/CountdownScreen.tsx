@@ -37,6 +37,45 @@ export default function CountdownScreen({ onDone }: { onDone: () => void }) {
       >
         {count > 0 ? count : ""}
       </p>
+      {/* 조작 안내: 숫자만 바뀌고 안내는 3·2·1 내내 고정 */}
+      <div
+        className="absolute left-1/2 flex -translate-x-1/2 items-center whitespace-nowrap font-kr font-semibold text-hud-white"
+        style={{ top: `calc(50% + ${s(180)})`, gap: s(28), fontSize: s(26) }}
+      >
+        <span className="flex items-center" style={{ gap: s(12) }}>
+          <PressIcon />
+          눌러서 전진
+        </span>
+        <span className="opacity-40">·</span>
+        <span className="flex items-center" style={{ gap: s(12) }}>
+          <TiltIcon />
+          기울여 방향 전환
+        </span>
+      </div>
     </div>
+  );
+}
+
+/** 손가락으로 누르기: 점 + 퍼지는 고리 */
+function PressIcon() {
+  return (
+    <svg viewBox="0 0 32 32" style={{ width: s(32), height: s(32) }} fill="none" aria-hidden>
+      <circle cx="16" cy="16" r="5" fill="#47e4fa" />
+      <circle cx="16" cy="16" r="10" stroke="#47e4fa" strokeWidth="2" opacity="0.6" />
+      <circle cx="16" cy="16" r="14.5" stroke="#47e4fa" strokeWidth="1.5" opacity="0.3" />
+    </svg>
+  );
+}
+
+/** 패드 기울이기: 기울어진 패드 + 회전 화살표 */
+function TiltIcon() {
+  return (
+    <svg viewBox="0 0 32 32" style={{ width: s(32), height: s(32) }} fill="none" aria-hidden>
+      <rect x="9" y="7" width="14" height="19" rx="2.5" stroke="#47e4fa" strokeWidth="2" transform="rotate(-18 16 16.5)" />
+      <path d="M4 12.5a13 13 0 0 1 6-7.5" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" />
+      <path d="M10.6 2.6 10 5.2l2.6.8" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M28 20a13 13 0 0 1-6 7.5" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" />
+      <path d="M21.4 29.9l.6-2.6-2.6-.8" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }

@@ -38,6 +38,67 @@
   }
 }
 
+/* 표지 TAP ANYWHERE TO START 깜빡임 */
+@keyframes cb-tap-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+/* YOU READY? 등장: 사선 띠가 오른쪽 밖 → 왼쪽 밖으로 */
+@keyframes cb-slash {
+  from {
+    transform: translateX(100vw);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* 스캔라인이 내려가며 위에서부터 화면이 켜진다 */
+@keyframes cb-scan-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+    filter: brightness(1.8);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes cb-scan-line {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100dvh);
+    opacity: 0;
+  }
+}
+
+/* YOU READY? 등장 효과 (UiScreen enter="boot") */
+.cb-fx-slash {
+  animation: cb-slash 0.42s cubic-bezier(0.55, 0, 0.3, 1) both;
+}
+.cb-fx-slash-2 {
+  animation: cb-slash 0.42s cubic-bezier(0.55, 0, 0.3, 1) 0.07s both;
+}
+.cb-fx-scan-reveal {
+  animation: cb-scan-reveal 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s both;
+}
+.cb-fx-scan-line {
+  animation: cb-scan-line 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) 0.18s both;
+}
+
 @keyframes hud-blink {
   0%,
   100% {

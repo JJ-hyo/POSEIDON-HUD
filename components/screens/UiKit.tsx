@@ -25,14 +25,20 @@ export function UiScreen({
   children,
   backdrop,
   onClick,
+  enter = "fade",
 }: {
   children: ReactNode;
   backdrop?: ReactNode;
   onClick?: () => void;
+  /** 등장 효과. boot = 시안 사선 와이프가 훑고 지나간 뒤 스캔라인이 위→아래로 화면을 켠다 (YOU READY?) */
+  enter?: "fade" | "boot";
 }) {
+  const boot = enter === "boot";
   return (
     <div
-      className="absolute inset-0 z-30 overflow-hidden bg-cb-bg leading-[normal] text-cb-text animate-[ui-fade-in_0.5s_ease-out]"
+      className={`absolute inset-0 z-30 overflow-hidden bg-cb-bg leading-[normal] text-cb-text ${
+        boot ? "" : "animate-[ui-fade-in_0.5s_ease-out]"
+      }`}
       style={ROOT_STYLE}
       onClick={onClick}
       data-no-drag
@@ -42,9 +48,37 @@ export function UiScreen({
           {backdrop}
         </div>
       )}
-      <div className="absolute inset-0 flex flex-col">
+      <div
+        className={`absolute inset-0 flex flex-col ${boot ? "cb-fx-scan-reveal" : ""}`}
+      >
         {children}
       </div>
+      {boot && <BootFx />}
+    </div>
+  );
+}
+
+/** 화면 전환 효과: 사선 와이프(NEXT 버튼과 같은 사선) → 스캔라인. 터치를 막지 않는다 */
+function BootFx() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 overflow-hidden" aria-hidden>
+      {/* 사선 띠 두 줄: 굵은 시안 + 뒤따르는 얇은 띠 */}
+      <div
+        className="absolute inset-y-0 left-0 w-[70vw] cb-fx-slash"
+        style={{
+          background: "linear-gradient(90deg, #77e9ff, #47e4fa)",
+          clipPath: "polygon(30% 0, 100% 0, 70% 100%, 0 100%)",
+        }}
+      />
+      <div
+        className="absolute inset-y-0 left-0 w-[40vw] cb-fx-slash-2 opacity-50"
+        style={{ background: "#47e4fa", clipPath: "polygon(52% 0, 62% 0, 10% 100%, 0 100%)" }}
+      />
+      {/* 스캔라인: 화면이 켜지는 경계를 따라 내려간다 */}
+      <div
+        className="absolute inset-x-0 top-0 cb-fx-scan-line"
+        style={{ height: 2, background: "#47e4fa", boxShadow: "0 0 12px 3px rgba(71,228,250,0.7)" }}
+      />
     </div>
   );
 }

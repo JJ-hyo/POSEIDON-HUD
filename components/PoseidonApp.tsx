@@ -135,6 +135,13 @@ export default function PoseidonApp() {
     };
   }, [phase]);
 
+  const goHome = useCallback(() => {
+    run.current++;
+    race.reset();
+    cameraFov.value = CAMERA_FOV_DEG;
+    setPhase("cover");
+  }, []);
+
   // 메인 루프: 시야 보간 → 레이스 진행 → 속도감(시야각) → 효과음 → 종료 판정
   useRafLoop((dt) => {
     // 개발용: window.__poseidon.autopilot(true) 이면 다음 경로 노드로 자동 조종
@@ -149,6 +156,11 @@ export default function PoseidonApp() {
     const targetFov = CAMERA_FOV_DEG + (FOV_AT_MAX - CAMERA_FOV_DEG) * Math.pow(speed01, 1.4);
     cameraFov.value += (targetFov - cameraFov.value) * Math.min(1, dt * 4);
     sound.updateRush(speed01, race.throttle, phase === "racing");
+    // 산소·배터리 0% → 안내 없이 표지로 (방치된 체험이 화면에 머무르지 않게)
+    if (phase === "racing" && !race.finished && race.depleted) {
+      goHome();
+      return;
+    }
     if (phase === "racing" && race.finished) {
       const st = race.stats;
       const res = { time: race.finishTime, checkpoints: st.gatesPassed, distanceKm: st.distanceKm, topKmh: st.topKmh };
@@ -191,13 +203,6 @@ export default function PoseidonApp() {
     if (saved) setRecord({ status: "saved", saved, named: true });
     return Boolean(saved);
   }, [record]);
-
-  const goHome = useCallback(() => {
-    run.current++;
-    race.reset();
-    cameraFov.value = CAMERA_FOV_DEG;
-    setPhase("cover");
-  }, []);
 
   return (
     <div ref={rootRef} className="fixed inset-0 touch-none overflow-hidden bg-black" style={ROOT_STYLE}>

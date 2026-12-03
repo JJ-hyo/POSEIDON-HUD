@@ -73,6 +73,7 @@ const state = {
   bump: 0, // 충돌 직후 경고 강도 (0~1, 감쇠)
   lastRank: 3,
   lastO2Step: 98,
+  idleSec: 0, // 스로틀을 누르지 않은 연속 시간(초)
   emphasisUntil: {} as Partial<Record<HudElementId, number>>,
   opponents: [] as Opponent[],
 };
@@ -81,6 +82,10 @@ const state = {
  * 실제 체험 기록(DB)에서 고른 상대. 비어 있으면 race.json의 가상 상대를 쓴다.
  * 기록의 완주 시간으로 일정한 속도를 내며 출발선에서 함께 출발한다.
  */
+/** 미조작 허용 시간(초). 넘으면 산소가 IDLE_O2_DRAIN(%/초)씩 더 줄어 약 30초 뒤 0%가 된다 */
+const IDLE_GRACE_SEC = 15;
+const IDLE_O2_DRAIN = 3;
+
 let recordOpponents: { name: string; lapTime: number }[] = [];
 /** DB 1위 기록 (없으면 race.json의 bestTime) */
 let recordBest: number | null = null;
@@ -120,6 +125,10 @@ export const race = {
   },
   get target() {
     return state.target;
+  },
+  /** 산소나 배터리가 0% → 체험 종료(표지로) */
+  get depleted() {
+    return state.o2 <= 0 || state.battery <= 0;
   },
   get finished() {
     return state.finished;
@@ -171,6 +180,7 @@ export const race = {
     state.temp = 36.5;
     state.lastRank = 3;
     state.lastO2Step = 98;
+    state.idleSec = 0;
     state.rockProximity = Infinity;
     state.bump = 0;
     state.emphasisUntil = {};
@@ -320,7 +330,10 @@ export const race = {
 
     // 6) 바이탈
     const boost = state.displayKmh / c.maxSpeedKmh;
-    state.o2 = Math.max(0, state.o2 - dt * (0.22 + -state.pos.y * 0.006 + boost * 0.15));
+    // 미조작(스로틀 안 누름)이 IDLE_GRACE_SEC 넘게 이어지면 산소가 빠르게 줄어 0%가 되면 표지로 돌아간다 (시연 중 방치 방지)
+    state.idleSec = state.throttle ? 0 : state.idleSec + dt;
+    const idleDrain = state.idleSec > IDLE_GRACE_SEC ? IDLE_O2_DRAIN : 0;
+    state.o2 = Math.max(0, state.o2 - dt * (0.22 + -state.pos.y * 0.006 + boost * 0.15 + idleDrain));
     state.heart += ((92 + state.speed * 0.9 + boost * 14) - state.heart) * Math.min(1, dt * 0.8);
     state.battery = Math.max(0, state.battery - dt * (0.1 + boost * 0.25));
     state.temp += ((36.5 + boost * 0.3) - state.temp) * Math.min(1, dt * 0.2);
