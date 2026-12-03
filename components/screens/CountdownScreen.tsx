@@ -61,8 +61,8 @@ function PressIcon() {
   return (
     <svg viewBox="0 0 32 32" style={{ width: s(32), height: s(32) }} fill="none" aria-hidden>
       <circle cx="16" cy="16" r="5" fill="#47e4fa" />
-      {/* 누를 때 퍼지는 고리 (두 개를 엇갈려 반복) */}
-      {[0, 0.6].map((delay) => (
+      {/* 누를 때 퍼지는 고리: 글자 깜빡임(1.6초)과 같은 주기로, 글자가 가장 밝을 때 퍼지기 시작 */}
+      {[0, 0.25].map((delay) => (
         <circle
           key={delay}
           cx="16"
@@ -70,7 +70,7 @@ function PressIcon() {
           r="13"
           stroke="#47e4fa"
           strokeWidth="2"
-          className="animate-[cb-press-ring_1.2s_ease-out_infinite]"
+          className="animate-[cb-press-ring_1.6s_ease-out_infinite]"
           style={{ transformBox: "fill-box", transformOrigin: "center", animationDelay: `${delay}s` }}
         />
       ))}

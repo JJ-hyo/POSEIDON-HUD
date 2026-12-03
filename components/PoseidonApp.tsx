@@ -238,7 +238,7 @@ export default function PoseidonApp() {
       {phase === "end" && (
         <EndScreen
           onDone={goHome}
-          player={record.status === "saved" ? { rank: record.saved.rank, name: record.saved.name, time: result.time } : null}
+          player={record.status === "saved" ? { rank: record.saved.rank, name: record.saved.name, time: result.time, named: Boolean(record.named) } : null}
         />
       )}
 

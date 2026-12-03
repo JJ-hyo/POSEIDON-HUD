@@ -106,7 +106,7 @@ export function CourseScreen({ onNext, onBack }: { onNext: () => void; onBack: (
 
 const BRIEF = [
   { no: "01", title: "안내선을 따라가세요", body: ["바닥에 보이는 안내선이 레이스 코스입니다.", "선을 벗어나지 않게 달리세요."] },
-  { no: "02", title: "체크포인트 5개를 모두 통과하세요", body: ["1번부터 5번까지", "번호 순서대로 지나가세요."] },
+  { no: "02", title: "5개의 체크포인트를 모두 통과하세요", body: ["1번부터 5번까지", "번호 순서대로 지나가세요."] },
   {
     no: "03",
     title: "빨간 경고가 뜨면 속도를 줄이세요",
@@ -242,6 +242,8 @@ function Stat({ label, value, unit, accent }: { label: string; value: string; un
 
 /** 종료 화면에서 이번 체험자를 순위표에 표시하기 위한 정보 */
 export interface PlayerRank {
+  /** 완주 화면에서 닉네임을 직접 저장했는지 (자동 이름 PILOT #00n이면 false) */
+  named: boolean;
   rank: number;
   name: string;
   time: number;
@@ -284,7 +286,12 @@ export function EndScreen({ onDone, player }: { onDone: () => void; player: Play
       <CbHeader />
       {/* 제목과 순위표의 윗선을 맞춘다 */}
       <div className="relative flex min-h-0 w-full flex-1 items-start justify-between overflow-hidden" style={{ paddingTop: s(100), paddingInline: s(64) }}>
-        <BigHeading lines={["THANK YOU,", "PILOT."]} size={96} />
+        {/* 닉네임을 저장했으면 "THANK YOU, 닉네임." 아니면 "THANK YOU, PILOT."
+            닉네임이 길면(최대 12자) 오른쪽 순위표와 겹치지 않게 글자를 줄인다 */}
+        <BigHeading
+          lines={["THANK YOU,", `${player?.named ? player.name : "PILOT"}.`]}
+          size={player?.named && [...player.name].length > 8 ? 68 : 96}
+        />
         {board !== null && <RankBoard board={board} player={player} />}
       </div>
       <ActionBar label="RESTART" caption={`AUTO RESET IN ${left}s`} onNext={onDone} />
