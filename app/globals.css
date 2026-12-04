@@ -81,27 +81,39 @@
   }
 }
 
-/* 카운트다운 안내 아이콘: 누르기(고리 퍼짐) / 기울이기(좌우로 흔들) */
-@keyframes cb-press-ring {
+/* 출발 전 안내 문장 깜빡임 (Figma 112:2084 모션: 2초, 투명도 1 → 0.2(60%) → 1, ease-in-out) */
+@keyframes cb-guide-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.2;
+  }
+}
+.cb-guide-blink {
+  animation: cb-guide-blink 2s ease-in-out infinite;
+}
+
+/* 출발 안내 2의 문장 하나 (3.5초): 40% → 밝게(0.3초) → 두 번 깜빡임(Figma 모양: 어둡게 1.2초, 밝게 0.8초). 어두울 때는 대기 문장과 같은 40%, 어두울 때 끝 */
+@keyframes cb-rule-blink {
   0% {
-    transform: scale(0.55);
-    opacity: 0.9;
+    opacity: 0.4;
+  }
+  8.571% {
+    opacity: 1;
+  }
+  42.857% {
+    opacity: 0.4;
+  }
+  65.714% {
+    opacity: 1;
   }
   100% {
-    transform: scale(1.15);
-    opacity: 0;
+    opacity: 0.4;
   }
 }
 
-@keyframes cb-turn {
-  0%,
-  100% {
-    transform: rotate(-32deg);
-  }
-  50% {
-    transform: rotate(32deg);
-  }
-}
 
 /* YOU READY? 등장 효과 (UiScreen enter="boot") */
 .cb-fx-slash {

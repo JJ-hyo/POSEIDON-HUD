@@ -137,10 +137,15 @@
 - 개발 모드에서는 `window.__poseidon`(renderer, scene, race, viewStore, coursePoints, autopilot)으로 성능·위치를 디버깅할 수 있다.
   `window.__poseidon.autopilot(true)`이면 코스를 자동으로 돈다(완주 테스트용).
 - 정면 보정 화면은 없다. 카운트다운 시작과 출발 순간에 자동으로 `viewStore.calibrate()`.
+  (안내 중 iPad를 들고 몸을 돌려도 출발 순간 바라보는 쪽이 코스 정면이 된다)
   iPad에서 시야가 90° 돌아가는 문제: `window.orientation`을 우선 사용하고, 보정 순간 수평 기준 roll이
   90°에 가까우면 `screenAngleFix`로 90° 단위 자동 보정.
 - **화면 흐름은 Figma "iPad 12.9" — Cyber Brutalism v5 (auto layout)"(섹션 65:1942) 그대로**:
-  01 표지(터치) → 02 YOUR RACE COURSE(지도+정보) → 04 YOU READY?(01·02·03) → HUD 위 3·2·1 → 05 완주 → 06 종료.
+  01 표지(터치) → 02 YOUR RACE COURSE(지도+정보) → 04 YOU READY?(01·02·03) → HUD 위 출발 안내(Figma "안내" 112:2075) → 3·2·1 → 05 완주 → 06 종료.
+  출발 안내(`screens/CountdownScreen.tsx`): 거치대에 둔 iPad를 들고 해야 하는지 헷갈린다는 현장 피드백으로 추가.
+  안내 1 "iPad를 거치대에서 꺼내, 양손으로 들어주세요." 5초 → 안내 2 "1. 눌러서 전진, 손을 떼서 정지" / "2. 몸을 돌려 방향 전환"
+  차례인 문장이 밝아져 두 번 깜빡이고 두 번째로 어두워질 때 다음으로(문장당 3.5초, 다른 문장 40%) → 3·2·1(숫자만).
+  START부터 출발까지 약 15초.
   `components/screens/FlowScreens.tsx`, 공통 요소 `UiKit.tsx`(1366×1024 기준 `s()`, Header 96 / Action bar 104 / Footer 20 — 틀은 화면 전체를 채우는
   auto layout이라 iPad 크기·비율이 달라도 잘리지 않음),
   색 토큰 `cb-*`(globals.css), 에셋 `public/figma/cb/`(+ 표지 사진 `public/figma/ui/bg-cave.png`). 일시정지는 "04-P · Paused".

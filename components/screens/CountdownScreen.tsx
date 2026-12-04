@@ -3,23 +3,62 @@
 import { useEffect, useState, type CSSProperties } from "react";
 
 /**
- * 3·2·1 카운트다운 (Figma "04-1~3 · Countdown · CB v5" 71:1711 / 71:1714 / 71:1717).
+ * 출발 전 안내 + 3·2·1 카운트다운 (Figma "04-0 안내 1·2" 112:2082 / 112:2076, "04-1~3 · Countdown · CB v5" 71:1711~).
  * HUD 체험 화면 위에 겹쳐(오버레이) 보인다. 1366×1024 프레임 기준 수치.
+ *
+ *   안내 1 (PICKUP_SEC) "iPad를 거치대에서 꺼내, 양손으로 들어주세요."
+ *   안내 2-① 1번 문장 100%로 두 번 깜빡임 · 2번 문장 40%
+ *   안내 2-② 1번 문장 40% · 2번 문장 100%로 두 번 깜빡임
+ *     (안내 2는 시간이 아니라 깜빡임으로 넘어간다: 40% → 밝게 → 어둡게 → 밝게 → 어둡게, 두 번째로 어두워진 순간 다음으로.
+ *      깜빡임 모양은 Figma 모션과 같다: 어두워지는 데 1.2초, 밝아지는 데 0.8초. 문장당 3.5초)
+ *   3 · 2 · 1 → onDone (출발)
+ *
+ * 거치대에 둔 iPad를 들고 체험해야 한다는 걸 출발 전에 먼저 알려 준다(현장 피드백).
+ * 안내 1은 Figma 모션대로 깜빡인다(2초, 투명도 1 → 0.2 → 1). 안내 2는 같은 리듬이되 어두울 때 대기 문장과 같은 40%.
  */
 const ROOT = { "--s": "min(100vw / 1366, 100dvh / 1024)" } as CSSProperties;
 const s = (px: number) => `calc(var(--s) * ${px})`;
 
+const PICKUP_SEC = 5;
+const COUNT_FROM = 3;
+
+type Step = { kind: "pickup" } | { kind: "rules"; active: 0 | 1 } | { kind: "count"; n: number };
+
+/** 단계 순서와 각 단계 시간(초). null이면 시간 대신 깜빡임이 끝날 때 넘어간다 */
+const STEPS: { step: Step; sec: number | null }[] = [
+  { step: { kind: "pickup" }, sec: PICKUP_SEC },
+  { step: { kind: "rules", active: 0 }, sec: null },
+  { step: { kind: "rules", active: 1 }, sec: null },
+  ...Array.from({ length: COUNT_FROM }, (_, i) => ({ step: { kind: "count", n: COUNT_FROM - i } as Step, sec: 1 })),
+];
+
+const RULES = ["1. 눌러서 전진, 손을 떼서 정지", "2. 몸을 돌려 방향 전환"];
+
+/** Figma 안내 글자: Chakra Petch Medium 24, #E8E8E8, 자간 1.44, 흰 글로우. 한글은 Pretendard로 */
+const GUIDE_TEXT: CSSProperties = {
+  fontFamily: "var(--nf-chakra), 'Pretendard Variable', Pretendard, ui-sans-serif, sans-serif",
+  fontWeight: 500,
+  fontSize: s(24),
+  letterSpacing: s(1.44),
+  color: "#e8e8e8",
+  textShadow: `0 0 ${s(8.701)} #edefec`,
+};
+
 export default function CountdownScreen({ onDone }: { onDone: () => void }) {
-  const [count, setCount] = useState(3);
+  const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    if (count === 0) {
+    if (index >= STEPS.length) {
       onDone();
       return;
     }
-    const id = window.setTimeout(() => setCount((n) => n - 1), 1000);
+    const sec = STEPS[index].sec;
+    if (sec === null) return;
+    const id = window.setTimeout(() => setIndex((i) => i + 1), sec * 1000);
     return () => window.clearTimeout(id);
-  }, [count, onDone]);
+  }, [index, onDone]);
+
+  const step = STEPS[Math.min(index, STEPS.length - 1)].step;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20" style={ROOT}>
@@ -30,67 +69,49 @@ export default function CountdownScreen({ onDone }: { onDone: () => void }) {
             "linear-gradient(180deg, rgba(18,20,23,0.18) 0%, rgba(18,20,23,0.9) 18.269%, rgba(18,20,23,0.9) 81.731%, rgba(18,20,23,0.18) 100%)",
         }}
       />
-      <p
-        key={count}
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-chakra font-semibold leading-none text-hud-white animate-[ui-fade-in_0.25s_ease-out]"
-        style={{ fontSize: s(184), textShadow: `0 0 ${s(8.701)} #edefec` }}
-      >
-        {count > 0 ? count : ""}
-      </p>
-      {/* 조작 안내: 숫자만 바뀌고 안내는 3·2·1 내내 고정 */}
-      <div
-        className="absolute left-1/2 flex -translate-x-1/2 items-center whitespace-nowrap font-kr font-semibold text-hud-white"
-        style={{ top: `calc(50% + ${s(180)})`, gap: s(28), fontSize: s(26) }}
-      >
-        <span className="flex items-center" style={{ gap: s(12) }}>
-          <PressIcon />
-          <span className="animate-[cb-tap-blink_1.6s_ease-in-out_infinite]">눌러서 전진</span>
-        </span>
-        <span className="opacity-40">·</span>
-        <span className="flex items-center" style={{ gap: s(12) }}>
-          <TurnIcon />
-          <span className="animate-[cb-tap-blink_1.6s_ease-in-out_infinite]">몸을 돌려 방향 전환</span>
-        </span>
-      </div>
+
+      {step.kind === "pickup" && (
+        <p
+          key="pickup"
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center animate-[ui-fade-in_0.3s_ease-out]"
+          style={GUIDE_TEXT}
+        >
+          <span className="block cb-guide-blink">iPad를 거치대에서 꺼내, 양손으로 들어주세요.</span>
+        </p>
+      )}
+
+      {step.kind === "rules" && (
+        // 두 문장은 Figma처럼 가운데에서 위(-28.5)·아래(+29.5)에 둔다. 지금 차례인 문장만 밝아져 두 번 깜빡이고
+        // 두 번째로 어두워지면 다음으로 넘어간다. 차례가 아닌 문장은 40%
+        <div key="rules" className="absolute inset-0 animate-[ui-fade-in_0.3s_ease-out]">
+          {RULES.map((text, i) => (
+            <p
+              key={text}
+              className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center"
+              style={{ ...GUIDE_TEXT, top: `calc(50% + ${s(i === 0 ? -28.5 : 29.5)})` }}
+            >
+              {/* 깜빡임 키프레임(3.5초)은 app/globals.css의 cb-rule-blink */}
+              <span
+                className={`block transition-opacity duration-300 ${step.active === i ? "animate-[cb-rule-blink_3.5s_ease-in-out_forwards]" : ""}`}
+                style={step.active === i ? undefined : { opacity: 0.4 }}
+                onAnimationEnd={step.active === i ? () => setIndex((n) => n + 1) : undefined}
+              >
+                {text}
+              </span>
+            </p>
+          ))}
+        </div>
+      )}
+
+      {step.kind === "count" && (
+        <p
+          key={step.n}
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-center font-chakra font-semibold leading-none text-hud-white animate-[ui-fade-in_0.25s_ease-out]"
+          style={{ fontSize: s(184), textShadow: `0 0 ${s(8.701)} #edefec` }}
+        >
+          {step.n}
+        </p>
+      )}
     </div>
-  );
-}
-
-/** 손가락으로 누르기: 점 + 퍼지는 고리 */
-function PressIcon() {
-  return (
-    <svg viewBox="0 0 32 32" style={{ width: s(32), height: s(32) }} fill="none" aria-hidden>
-      <circle cx="16" cy="16" r="5" fill="#47e4fa" />
-      {/* 누를 때 퍼지는 고리: 글자 깜빡임(1.6초)과 같은 주기로, 글자가 가장 밝을 때 퍼지기 시작 */}
-      {[0, 0.25].map((delay) => (
-        <circle
-          key={delay}
-          cx="16"
-          cy="16"
-          r="13"
-          stroke="#47e4fa"
-          strokeWidth="2"
-          className="animate-[cb-press-ring_1.6s_ease-out_infinite]"
-          style={{ transformBox: "fill-box", transformOrigin: "center", animationDelay: `${delay}s` }}
-        />
-      ))}
-    </svg>
-  );
-}
-
-/** 몸을 돌리기: 위에서 본 사람(머리·어깨·바라보는 방향)이 좌우로 돌고, 위쪽에 양방향 회전 화살표 */
-function TurnIcon() {
-  return (
-    <svg viewBox="0 0 32 32" style={{ width: s(32), height: s(32) }} fill="none" aria-hidden>
-      <path d="M4.74 9.5A13 13 0 0 1 27.26 9.5" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" />
-      <path d="M4.2 6.2l.54 3.3 3.2-.9" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M27.8 6.2l-.54 3.3-3.2-.9" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      {/* 사람이 좌우로 몸을 돌린다 (글자 깜빡임과 같은 1.6초 주기) */}
-      <g className="animate-[cb-turn_1.6s_ease-in-out_infinite]" style={{ transformBox: "view-box", transformOrigin: "16px 21px" }}>
-        <ellipse cx="16" cy="21.5" rx="8" ry="3.4" stroke="#47e4fa" strokeWidth="2" />
-        <circle cx="16" cy="21" r="3" fill="#47e4fa" />
-        <path d="M16 13.2l-2 3.2h4z" fill="#47e4fa" />
-      </g>
-    </svg>
   );
 }
