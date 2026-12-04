@@ -1,6 +1,6 @@
 import { raceConfig } from "@/lib/data";
 import { wrapDeg } from "@/lib/orientation/viewStore";
-import type { HudElementId, HudFrame, LeaderboardEntry } from "@/types/race";
+import type { HudElementId, HudFrame, LeaderboardEntry, TurnType } from "@/types/race";
 import type { ViewOrientation } from "@/types/view";
 import { obstacleField } from "./obstacles";
 import {
@@ -16,7 +16,6 @@ import {
   pointAtDistance,
   progressOf,
   seabedHeight,
-  turnTypeAt,
   type Vec3,
 } from "./course";
 
@@ -25,7 +24,7 @@ import {
  * - 진행 방향은 시야 방향(view yaw/pitch)을 회전 속도 제한을 두고 따라간다.
  * - 스로틀: 화면(마우스 왼쪽)을 누르고 있는 동안 가속, 떼면 감속해 정지.
  *   표시 속도는 최대 maxSpeedKmh(82)지만, 실제 월드 이동은 speedFeel배 빨라 질주하는 체감을 준다.
- * - 게이트(링) 안을 지나가야 통과. 보조점(gate:false)은 경로를 따라가면 자동 통과.
+ * - 게이트는 링이 놓인 면(진행 방향에 수직인 평면)을 지나가면 통과 — 링 안이 아니어도 된다. 보조점(gate:false)은 경로를 따라가면 자동 통과.
  * React state 밖의 모듈 상태이며, 메인 rAF 루프가 step()을 호출한다.
  */
 
@@ -72,8 +71,10 @@ const state = {
   rockProximity: Infinity,
   bump: 0, // 충돌 직후 경고 강도 (0~1, 감쇠)
   lastRank: 3,
+  turn: "straight" as TurnType, // HUD Next Turn 화살표 (앞쪽 경로 기준, 흔들림 방지용으로 이전 값 유지)
   lastO2Step: 98,
   idleSec: 0, // 스로틀을 누르지 않은 연속 시간(초)
+  lastGateAt: 0, // 마지막으로 게이트를 지난 시각(elapsed, 초)
   emphasisUntil: {} as Partial<Record<HudElementId, number>>,
   opponents: [] as Opponent[],
 };
@@ -84,6 +85,8 @@ const state = {
  */
 /** 미조작 허용 시간(초). 넘으면 산소가 IDLE_O2_DRAIN(%/초)씩 더 줄어 약 30초 뒤 0%가 된다 */
 const IDLE_GRACE_SEC = 15;
+/** 결승선은 이만큼(m) 앞에서 통과로 친다 (F 링이 화면을 채울 때) */
+const FINISH_EARLY_M = 14;
 const IDLE_O2_DRAIN = 3;
 
 let recordOpponents: { name: string; lapTime: number }[] = [];
@@ -133,6 +136,10 @@ export const race = {
   get finished() {
     return state.finished;
   },
+  /** 출발 또는 마지막 게이트 통과 뒤 다음 게이트를 못 지난 시간(초). 오래되면 HUD에 안내를 띄운다 */
+  get sinceGateSec() {
+    return state.running && !state.finished ? state.elapsed - state.lastGateAt : 0;
+  },
   get finishTime() {
     return state.finishTime;
   },
@@ -179,8 +186,10 @@ export const race = {
     state.battery = 92;
     state.temp = 36.5;
     state.lastRank = 3;
+    state.turn = "straight";
     state.lastO2Step = 98;
     state.idleSec = 0;
+    state.lastGateAt = 0;
     state.rockProximity = Infinity;
     state.bump = 0;
     state.emphasisUntil = {};
@@ -304,11 +313,19 @@ export const race = {
     state.bump = Math.max(0, state.bump - dt * 1.1);
     state.verticalSpeed = (state.pos.y - prevY) / dt;
 
-    // 4) 게이트 통과(링 안) / 보조점 통과(경로를 따라 지나가면)
+    // 4) 게이트 통과(링이 놓인 면을 지나가면 — 링 안이 아니어도 됨) / 보조점 통과(경로를 따라 지나가면)
     const t = coursePoints[state.target];
     const dist = Math.hypot(t.x - state.pos.x, t.y - state.pos.y, t.z - state.pos.z);
     if (isGate[state.target]) {
-      if (dist < c.checkpointRadius) {
+      // 들어오는 구간 방향(수평)에 수직인 평면. 게이트 위치를 넘어서면(ahead ≥ 0) 통과.
+      // 결승선(F) 링은 사라지지 않고 끝까지 보이므로, 아주 가까이서 링이 화면 밖으로 밀려나는 게 보이기 전
+      // (링이 화면을 거의 채우는 FINISH_EARLY_M 앞)에서 완주로 친다
+      const prev = coursePoints[state.target - 1];
+      const hx = t.x - prev.x;
+      const hz = t.z - prev.z;
+      const ahead = ((state.pos.x - t.x) * hx + (state.pos.z - t.z) * hz) / (Math.hypot(hx, hz) || 1);
+      if (ahead >= (state.target >= FINISH_INDEX ? -FINISH_EARLY_M : 0)) {
+        state.lastGateAt = state.elapsed;
         if (state.target >= FINISH_INDEX) {
           state.finished = true;
           state.finishTime = state.elapsed;
@@ -390,8 +407,8 @@ export const race = {
       lap: 1,
       totalLaps: 1,
       checkpoint: gatesPassed(),
-      totalCheckpoints: TOTAL_CHECKPOINTS,
-      nextTurn: { distance: nextDist, type: turnTypeAt(gi) },
+      totalCheckpoints: TOTAL_CHECKPOINTS, // 결승선 제외 (링 숫자는 WorldLayer가 F 포함 6으로 표시)
+      nextTurn: { distance: nextDist, type: nextTurnType() },
       lapTime: state.finished ? state.finishTime : state.elapsed,
       bestTime: recordBest ?? c.bestTime,
       leaderboard: board,
@@ -414,6 +431,25 @@ function leaderboard(): LeaderboardEntry[] {
   rows.push({ name: "YOU", progress: playerProgress, gap: 0, isPlayer: true });
   rows.sort((a, b) => b.progress - a.progress);
   return rows.map(({ name, gap, isPlayer }) => ({ name, gap, isPlayer }));
+}
+
+/**
+ * Next Turn 화살표: 코스 중심선의 TURN_LOOKAHEAD m 앞 구간 방향이 지금 진행 방향과 얼마나 다른지로 정한다.
+ * 구불구불한 코스에서 곧 어느 쪽으로 틀어야 하는지 미리 보여 준다. 경계에서 깜빡이지 않게 켤 때/끌 때 기준을 다르게 둔다.
+ */
+const TURN_LOOKAHEAD = 100;
+const TURN_ON_DEG = 6;
+const TURN_OFF_DEG = 3;
+function nextTurnType(): TurnType {
+  const p = progressOf(state.pos, state.target) + TURN_LOOKAHEAD;
+  const a = pointAtDistance(p - 15);
+  const b = pointAtDistance(p + 15);
+  const bearing = wrapDeg((Math.atan2(b.x - a.x, -(b.z - a.z)) * 180) / Math.PI - state.yaw);
+  const turning = state.turn !== "straight";
+  const limit = turning ? TURN_OFF_DEG : TURN_ON_DEG;
+  if (Math.abs(bearing) < limit) state.turn = "straight";
+  else if (!turning || Math.sign(bearing) !== (state.turn === "right" ? 1 : -1)) state.turn = bearing > 0 ? "right" : "left";
+  return state.turn;
 }
 
 /** 지금까지 통과한 게이트(링) 수 (결승선 제외) */

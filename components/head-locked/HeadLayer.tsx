@@ -16,6 +16,7 @@ import Speedometer from "./Speedometer";
 import LapTimes from "./LapTimes";
 import Leaderboard from "./Leaderboard";
 import CollisionEdge from "./CollisionEdge";
+import CheckpointHint from "./CheckpointHint";
 
 /** 수치 UI 갱신 주기. 숫자는 10Hz면 충분하고, 60fps가 필요한 요소(AngleGuide)는 자체 rAF 사용 */
 const HUD_UPDATE_INTERVAL_MS = 100;
@@ -70,6 +71,7 @@ export default function HeadLayer() {
           emphasizedO2={isEmphasized("o2")}
           onTap={emphasize}
         />
+        <CheckpointHint />
         <RaceMetrics
           lap={frame.lap}
           totalLaps={frame.totalLaps}

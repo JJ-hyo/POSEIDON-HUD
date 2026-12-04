@@ -48,8 +48,8 @@ export default function CountdownScreen({ onDone }: { onDone: () => void }) {
         </span>
         <span className="opacity-40">·</span>
         <span className="flex items-center" style={{ gap: s(12) }}>
-          <TiltIcon />
-          <span className="animate-[cb-tap-blink_1.6s_ease-in-out_infinite]">기울여 방향 전환</span>
+          <TurnIcon />
+          <span className="animate-[cb-tap-blink_1.6s_ease-in-out_infinite]">몸을 돌려 방향 전환</span>
         </span>
       </div>
     </div>
@@ -78,18 +78,19 @@ function PressIcon() {
   );
 }
 
-/** 패드 기울이기: 기울어진 패드 + 회전 화살표 */
-function TiltIcon() {
+/** 몸을 돌리기: 위에서 본 사람(머리·어깨·바라보는 방향)이 좌우로 돌고, 위쪽에 양방향 회전 화살표 */
+function TurnIcon() {
   return (
     <svg viewBox="0 0 32 32" style={{ width: s(32), height: s(32) }} fill="none" aria-hidden>
-      {/* 패드가 좌우로 기울어진다 */}
-      <g className="animate-[cb-tilt_1.6s_ease-in-out_infinite]" style={{ transformBox: "view-box", transformOrigin: "16px 16.5px" }}>
-        <rect x="9" y="7" width="14" height="19" rx="2.5" stroke="#47e4fa" strokeWidth="2" />
+      <path d="M4.74 9.5A13 13 0 0 1 27.26 9.5" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" />
+      <path d="M4.2 6.2l.54 3.3 3.2-.9" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M27.8 6.2l-.54 3.3-3.2-.9" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      {/* 사람이 좌우로 몸을 돌린다 (글자 깜빡임과 같은 1.6초 주기) */}
+      <g className="animate-[cb-turn_1.6s_ease-in-out_infinite]" style={{ transformBox: "view-box", transformOrigin: "16px 21px" }}>
+        <ellipse cx="16" cy="21.5" rx="8" ry="3.4" stroke="#47e4fa" strokeWidth="2" />
+        <circle cx="16" cy="21" r="3" fill="#47e4fa" />
+        <path d="M16 13.2l-2 3.2h4z" fill="#47e4fa" />
       </g>
-      <path d="M4 12.5a13 13 0 0 1 6-7.5" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" />
-      <path d="M10.6 2.6 10 5.2l2.6.8" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M28 20a13 13 0 0 1-6 7.5" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" />
-      <path d="M21.4 29.9l.6-2.6-2.6-.8" stroke="#47e4fa" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

@@ -61,7 +61,7 @@ const OBSTACLE_DENSITY = 0.8;
 /** 몇 STEP을 하나의 그리기 묶음(chunk)으로 할지 */
 const CHUNK_STEPS = 4;
 /** 동굴 천장을 덮을 구간(구간 i = 노드(i-1) → 노드(i)) */
-const CAVE_SEGMENTS = new Set([5, 6, 7]); // G3→W2→G4→G5 (깊은 구간)
+const CAVE_SEGMENTS = new Set([10, 11]); // G3 → W7 → W8 (가장 깊은 구간)
 /** 이 거리 밖의 바위는 그리지 않음 (안개로 어차피 안 보임) */
 export const ROCK_CULL_DISTANCE = 120;
 
@@ -204,8 +204,8 @@ export async function buildRockField(
         const lat = (rand() - 0.5) * PASSAGE * 2;
         const x = cx + nx * lat + dx * (rand() - 0.5) * STEP;
         const z = cz + nz * lat + dz * (rand() - 0.5) * STEP;
-        // 레이싱 라인(중심 ±5m)과 게이트 주변 25m는 비워 둔다 → 길을 막지 않음
-        if (distToCourse(x, z) < 5 || nearGate(x, z, 25)) continue;
+        // 레이싱 라인(중심 ±7m)과 게이트 주변 25m는 비워 둔다 → 정면으로 직진만 해도 길을 막지 않음
+        if (distToCourse(x, z) < 7 || nearGate(x, z, 25)) continue;
         add("face2", x, seabedHeight(x, z) - 0.6, z, 0.8 + rand() * 1.4);
       }
       const pebbles = 4 + Math.floor(rand() * 5);

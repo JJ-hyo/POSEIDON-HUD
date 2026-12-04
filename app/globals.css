@@ -93,13 +93,13 @@
   }
 }
 
-@keyframes cb-tilt {
+@keyframes cb-turn {
   0%,
   100% {
-    transform: rotate(-14deg);
+    transform: rotate(-32deg);
   }
   50% {
-    transform: rotate(14deg);
+    transform: rotate(32deg);
   }
 }
 

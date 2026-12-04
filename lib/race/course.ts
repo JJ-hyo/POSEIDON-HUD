@@ -33,13 +33,15 @@ function buildPoints(): Vec3[] {
   return raw.map((p) => ({ x: p.x * cos - p.z * sin, y: p.y, z: p.x * sin + p.z * cos }));
 }
 
-/** 경로 노드: 0 = S, 마지막 = F(= S 위치). 중간에 게이트(링)와 보조점(gate:false)이 섞여 있다 */
+/** 경로 노드: 0 = S, 마지막 = F(결승선). 거의 직선으로 이어진다. 보조점(gate:false)도 쓸 수 있다 */
 export const coursePoints: Vec3[] = buildPoints();
 export const FINISH_INDEX = coursePoints.length - 1;
 /** 노드가 링을 통과해야 하는 게이트인지 (S 제외, F는 결승선이라 게이트) */
 export const isGate: boolean[] = course.checkpoints.map((c, i) => i > 0 && c.gate !== false);
 /** 결승선을 뺀 체크포인트(링) 개수 = 5 */
 export const TOTAL_CHECKPOINTS = isGate.filter((g, i) => g && i < FINISH_INDEX).length;
+/** 화면에 보여 주는 전체 포인트 수 = 체크포인트 5 + 결승선 F → "N/6" */
+export const TOTAL_POINTS = TOTAL_CHECKPOINTS + 1;
 
 /** 노드 index → 게이트 번호(1~5, 결승선은 TOTAL+1). 보조점이면 0 */
 export function gateNumber(index: number): number {
@@ -82,8 +84,9 @@ export function azElBetween(a: Vec3, b: Vec3) {
   };
 }
 
-/** 체크포인트 index(1~6)에서의 회전 방향. 다음 구간과의 각도 차로 결정 */
+/** 체크포인트 index에서의 회전 방향. 다음 구간과의 각도 차로 결정. 결승선이나 거의 꺾이지 않으면 직진 */
 export function turnTypeAt(index: number): TurnType {
+  if (index >= FINISH_INDEX) return "straight";
   const n = coursePoints.length;
   const prev = coursePoints[index - 1];
   const here = coursePoints[index];
@@ -91,14 +94,15 @@ export function turnTypeAt(index: number): TurnType {
   const next = index >= FINISH_INDEX ? coursePoints[1] : coursePoints[(index + 1) % n];
   const delta = wrapDeg(yawBetween(here, next) - yawBetween(prev, here));
   const right = delta >= 0;
+  if (Math.abs(delta) < 6 && Math.abs(next.y - here.y) <= 6) return "straight";
   if (Math.abs(delta) > 120) return right ? "uturn-right" : "uturn-left";
   if (next.y - here.y < -6) return right ? "down-right" : "down-left";
   return right ? "right" : "left";
 }
 
-/** 코스 중심선 위 거리 s(m)의 위치. lateral만큼 진행 방향 오른쪽으로 비킨다 */
+/** 코스 중심선 위 거리 s(m)의 위치. lateral만큼 진행 방향 오른쪽으로 비킨다. 코스 밖(출발 전·결승 후)은 양 끝에 멈춘다 */
 export function pointAtDistance(s: number, lateral = 0): Vec3 {
-  const d = ((s % LAP_LENGTH) + LAP_LENGTH) % LAP_LENGTH;
+  const d = Math.min(Math.max(s, 0), LAP_LENGTH);
   let i = 1;
   while (i < cumulative.length - 1 && cumulative[i] < d) i++;
   const a = coursePoints[i - 1];

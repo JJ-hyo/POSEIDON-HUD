@@ -35,7 +35,8 @@ function redisStore(): Store | null {
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
   if (!url || !token) return null;
-  const redis = new Redis({ url, token });
+  // 순위표 전체를 읽을 때 기록 수만큼 HGETALL을 보내므로, 한 요청으로 묶어 보낸다
+  const redis = new Redis({ url, token, enableAutoPipelining: true });
   return {
     incr: (k) => redis.incr(k),
     hset: (k, v) => redis.hset(k, v),
@@ -157,13 +158,17 @@ async function recordsAt(s: Store, ranks: number[]): Promise<RankedRecord[]> {
   return recs.flatMap((r, i) => (r ? [toRecord(r, ranks[i])] : []));
 }
 
-/** 순위표 상위 n개 (id는 내보내지 않는다) */
+/** 순위표 상위 n개 (limit = Infinity면 전체). id는 내보내지 않는다 */
 export async function topRecords(limit: number): Promise<{ total: number; records: RankedRecord[] } | null> {
   const s = store();
   if (!s) return null;
   const total = await s.zcard(KEY_BOARD);
   const n = Math.min(limit, total);
-  return { total, records: await recordsAt(s, Array.from({ length: n }, (_, i) => i + 1)) };
+  if (n <= 0) return { total, records: [] };
+  // 순위 범위를 한 번에 읽고, 기록 해시를 가져온다
+  const ids = await s.zrange(KEY_BOARD, 0, n - 1);
+  const recs = await Promise.all(ids.map((id) => s.hgetall(recKey(id))));
+  return { total, records: recs.flatMap((r, i) => (r ? [toRecord(r, i + 1)] : [])) };
 }
 
 /**

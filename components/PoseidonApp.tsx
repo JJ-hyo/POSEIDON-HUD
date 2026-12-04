@@ -8,7 +8,7 @@ import { useDeviceOrientation } from "@/lib/orientation/useDeviceOrientation";
 import { useDragOrientation } from "@/lib/orientation/useDragOrientation";
 import { viewStore } from "@/lib/orientation/viewStore";
 import { race } from "@/lib/race/raceStore";
-import { TOTAL_CHECKPOINTS } from "@/lib/race/course";
+import { TOTAL_POINTS } from "@/lib/race/course";
 import { raceConfig } from "@/lib/data";
 import { cameraFov, CAMERA_FOV_DEG } from "@/lib/projection";
 import { sound } from "@/lib/audio";
@@ -226,8 +226,9 @@ export default function PoseidonApp() {
       {phase === "complete" && (
         <CompleteScreen
           time={result.time}
-          checkpoints={result.checkpoints}
-          total={TOTAL_CHECKPOINTS}
+          // 완주했으니 결승선 F까지 포함해 6/6 (기록에는 체크포인트 수 5를 그대로 저장)
+          checkpoints={result.checkpoints + 1}
+          total={TOTAL_POINTS}
           distanceKm={result.distanceKm}
           topKmh={result.topKmh}
           record={record}

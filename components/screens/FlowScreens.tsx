@@ -1,11 +1,11 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatRaceTime } from "@/lib/format";
 import { fetchTopRecords, type TopRecords } from "@/lib/records";
 import { ActionBar, CbFooter, CbHeader, CoverBackdrop, Cross, NextTapZone, PhotoBackdrop, s, UI_W, UiScreen } from "./UiKit";
-import RecordPanel, { type RecordState } from "./RecordPanel";
+import { NicknamePopup, RankSummary, type RecordState } from "./RecordPanel";
 import RouteFlow from "./RouteFlow";
 
 /**
@@ -15,10 +15,23 @@ import RouteFlow from "./RouteFlow";
  * Figma에서 내보낸 이미지로 쓴다 (public/figma/cb/course-map.png).
  */
 
-/** 01 · Start (65:1943): 화면 아무 곳이나 터치하면 시작 */
+/** 01 · Start (65:1943): 화면 아무 곳이나 터치하면 시작. 오른쪽 위 작은 RANKING 버튼으로 전체 순위 팝업 */
 export function CoverScreen({ onStart }: { onStart: () => void }) {
+  const [ranking, setRanking] = useState(false);
   return (
-    <UiScreen backdrop={<CoverBackdrop />} onClick={onStart}>
+    <UiScreen backdrop={<CoverBackdrop />} onClick={ranking ? undefined : onStart}>
+      <button
+        type="button"
+        className="absolute z-10 whitespace-nowrap font-chakra font-semibold text-cb-text"
+        style={{ right: s(40), top: s(32), padding: s(12), fontSize: s(16), letterSpacing: s(1.28) }}
+        onClick={(e) => {
+          e.stopPropagation();
+          setRanking(true);
+        }}
+      >
+        RANKING
+      </button>
+      {ranking && <RankingPopup onClose={() => setRanking(false)} />}
       <div
         className="relative flex w-full flex-1 flex-col items-center justify-end whitespace-nowrap font-chakra"
         style={{ gap: s(16), paddingBottom: s(100), paddingInline: s(64) }}
@@ -38,8 +51,8 @@ export function CoverScreen({ onStart }: { onStart: () => void }) {
 const SPECS = [
   { label: "LAT", value: "35.95° N" },
   { label: "LON", value: "14.40° E" },
-  { label: "RACE DEPTH", value: "-5 ~ -10 M" },
-  { label: "SEABED", value: "-14 ~ -43 M" },
+  { label: "RACE DEPTH", value: "-5 ~ -11 M" },
+  { label: "SEABED", value: "-20 ~ -26 M" },
 ];
 
 /** 02 · Your race course (65:1976): 왼쪽 정보 + 오른쪽 지도 */
@@ -110,7 +123,7 @@ const BRIEF = [
   {
     no: "03",
     title: "빨간 경고가 뜨면 속도를 줄이세요",
-    body: ["화면 가장자리가 빨갛게 빛나면", "그 방향에 충돌 위험이 있다는 뜻입니다.", "속도를 줄이고 반대쪽으로 피하세요."],
+    body: ["가장자리가 빨개지면 그 방향이 위험하다는 뜻입니다.", "속도를 줄이고 반대쪽으로 피하세요."],
   },
 ];
 /** 세 칸 너비와 왼쪽/오른쪽 여백 (Card 01·02·03, Stats 공통) */
@@ -155,7 +168,8 @@ export function BriefingScreen({ onNext, onBack }: { onNext: () => void; onBack:
         </ThreeColumns>
       </div>
       <ActionBar label="START" caption="HUD SIMULATION" onNext={onNext}>
-        <p className="whitespace-nowrap font-kr font-semibold" style={{ fontSize: s(20) }}>
+        {/* 표지의 TAP ANYWHERE TO START처럼 깜빡이되, 더 느리게 */}
+        <p className="animate-[cb-tap-blink_2.6s_ease-in-out_infinite] whitespace-nowrap font-kr font-semibold" style={{ fontSize: s(20) }}>
           START를 누르면 HUD 레이싱 시뮬레이션이 시작됩니다.
         </p>
       </ActionBar>
@@ -165,7 +179,7 @@ export function BriefingScreen({ onNext, onBack }: { onNext: () => void; onBack:
   );
 }
 
-/** 05 · Race complete (65:2215): 완주 시간 + 통계, 아래 액션 바에 순위·닉네임 입력 */
+/** 05 · Race complete (65:2215): 완주 시간 + 통계, 아래 액션 바에 전체 순위. NEXT → 닉네임 팝업 → 종료(순위표) */
 export function CompleteScreen({
   time,
   checkpoints,
@@ -185,6 +199,9 @@ export function CompleteScreen({
   onRename: (name: string) => Promise<boolean>;
   onNext: () => void;
 }) {
+  const [asking, setAsking] = useState(false);
+  // 저장소가 꺼졌거나 이미 이름을 붙였으면 팝업 없이 바로 다음으로
+  const next = () => (record.status === "off" || (record.status === "saved" && record.named) ? onNext() : setAsking(true));
   return (
     <UiScreen
       backdrop={
@@ -210,11 +227,12 @@ export function CompleteScreen({
           <Stat label="TOP SPEED" value={topKmh.toFixed(1)} unit="KM/H" />
         </ThreeColumns>
       </div>
-      <ActionBar label="NEXT" onNext={onNext}>
-        {/* 기록 저장(순위·닉네임): Figma에 없는 요소라 액션 바 왼쪽 빈칸에 같은 톤으로 둔다 */}
-        <RecordPanel record={record} onRename={onRename} />
+      <ActionBar label="NEXT" onNext={next}>
+        {/* 전체 순위: Figma에 없는 요소라 액션 바 왼쪽 빈칸에 같은 톤으로 둔다 */}
+        <RankSummary record={record} />
       </ActionBar>
       <CbFooter />
+      {asking && <NicknamePopup record={record} onRename={onRename} onDone={onNext} />}
     </UiScreen>
   );
 }
@@ -252,7 +270,7 @@ export interface PlayerRank {
 /** 순위표에 보여 줄 개수 */
 const BOARD_SIZE = 10;
 /** 종료 화면에서 자동으로 표지로 돌아가는 시간 (순위표를 볼 수 있게 넉넉히) */
-const END_AUTO_RETURN_SEC = 20;
+const END_AUTO_RETURN_SEC = 60;
 
 /** 06 · End (65:2250): THANK YOU, PILOT. + 전체 순위(Figma에 없는 요소, 같은 톤) */
 export function EndScreen({ onDone, player }: { onDone: () => void; player: PlayerRank | null }) {
@@ -300,8 +318,72 @@ export function EndScreen({ onDone, player }: { onDone: () => void; player: Play
   );
 }
 
-/** 전체 순위 (상위 10명). 이번 체험자는 시안색으로, 10위 밖이면 맨 아래에 따로 */
-function RankBoard({ board, player }: { board: TopRecords | "loading"; player: PlayerRank | null }) {
+/** 표지의 RANKING 버튼으로 여는 전체 순위 팝업(인원 제한 없이 전체, 안에서 스크롤). 바깥이나 CLOSE를 누르면 닫힌다 */
+function RankingPopup({ onClose }: { onClose: () => void }) {
+  const [board, setBoard] = useState<TopRecords | null | "loading">("loading");
+  useEffect(() => {
+    let alive = true;
+    fetchTopRecords("all").then((top) => alive && setBoard(top));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return (
+    <div
+      className="absolute inset-0 z-20 flex items-center justify-center bg-[rgba(10,11,10,0.62)] animate-[ui-fade-in_0.2s_ease-out]"
+      style={{ backdropFilter: `blur(${s(12)})`, WebkitBackdropFilter: `blur(${s(12)})` }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClose();
+      }}
+      data-no-drag
+    >
+      <div
+        className="flex flex-col items-stretch border border-cb-line bg-cb-bg"
+        style={{ gap: s(24), padding: s(40) }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {board === null ? (
+          <p className="font-kr text-cb-sub" style={{ width: s(520), fontSize: s(16) }}>
+            순위를 불러오지 못했어요.
+          </p>
+        ) : (
+          <RankBoard board={board} player={null} scroll />
+        )}
+        <button
+          type="button"
+          className="self-end border border-[rgba(237,239,236,0.35)] font-chakra font-semibold text-cb-text"
+          style={{ height: s(48), paddingInline: s(28), fontSize: s(16), letterSpacing: s(0.96) }}
+          onClick={onClose}
+        >
+          CLOSE
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 스크롤 순위표에서 한 번에 보이는 줄 수 */
+const SCROLL_ROWS = 10;
+
+/**
+ * 전체 순위. 이번 체험자는 시안색으로, 목록 밖이면 맨 아래에 따로.
+ * scroll이면 SCROLL_ROWS줄 높이 안에서 스크롤하고, 가려진 쪽(위/아래)을 그라디언트로 흐리게 해 더 있다는 걸 보여 준다.
+ */
+function RankBoard({ board, player, scroll }: { board: TopRecords | "loading"; player: PlayerRank | null; scroll?: boolean }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [hidden, setHidden] = useState({ top: false, bottom: false });
+  const measure = () => {
+    const el = listRef.current;
+    if (!el) return;
+    const top = el.scrollTop > 2;
+    const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+    setHidden((h) => (h.top === top && h.bottom === bottom ? h : { top, bottom }));
+  };
+  useEffect(measure, [board]);
+  const fade = s(56);
+  const mask = `linear-gradient(180deg, ${hidden.top ? "transparent" : "#000"} 0, #000 ${fade}, #000 calc(100% - ${fade}), ${hidden.bottom ? "transparent" : "#000"} 100%)`;
+
   const rows = board === "loading" ? [] : board.records;
   const total = board === "loading" ? 0 : board.total;
   const playerOutside = player !== null && player.rank > rows.length && board !== "loading";
@@ -316,15 +398,24 @@ function RankBoard({ board, player }: { board: TopRecords | "loading"; player: P
           {board === "loading" ? "LOADING…" : `${total} PILOTS`}
         </p>
       </div>
-      <div className="flex flex-col border-t border-cb-line">
+      <div
+        ref={listRef}
+        onScroll={scroll ? measure : undefined}
+        // 앱 루트가 touch-none이라 이 목록만 세로 터치 스크롤을 허용한다
+        className={`flex flex-col border-t border-cb-line ${scroll ? "touch-pan-y overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : ""}`}
+        style={scroll ? { maxHeight: s(44 * SCROLL_ROWS), maskImage: mask, WebkitMaskImage: mask } : undefined}
+      >
         {rows.map((r) => (
-          <RankRow key={r.rank} rank={r.rank} name={r.name} time={r.time} me={player?.rank === r.rank} />
+          <RankRow key={r.rank} rank={r.rank} name={r.name} time={r.time} me={player?.rank === r.rank} podium={scroll && r.rank <= 3} />
         ))}
         {playerOutside && (
           <>
-            <p className="border-b border-cb-line text-center text-cb-sub" style={{ fontSize: s(14), paddingBlock: s(4) }}>
-              ···
-            </p>
+            {/* 10위와 내 순위 사이 생략 표시: 글꼴 점은 너무 작아 동그란 점 세 개로 그린다 */}
+            <div className="flex items-center justify-center border-b border-cb-line" style={{ height: s(36), gap: s(10) }} aria-label="생략">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="rounded-full bg-cb-sub" style={{ width: s(6), height: s(6) }} />
+              ))}
+            </div>
             <RankRow rank={player.rank} name={player.name} time={player.time} me />
           </>
         )}
@@ -338,13 +429,18 @@ function RankBoard({ board, player }: { board: TopRecords | "loading"; player: P
   );
 }
 
-function RankRow({ rank, name, time, me }: { rank: number; name: string; time: number; me?: boolean }) {
+/** podium = 홈 RANKING 팝업의 1·2·3위: 순위 숫자를 시안색으로 조금 크게 + 왼쪽 시안 세로 막대 */
+function RankRow({ rank, name, time, me, podium }: { rank: number; name: string; time: number; me?: boolean; podium?: boolean }) {
   return (
     <div
-      className={`relative flex items-center whitespace-nowrap border-b border-cb-line ${me ? "bg-ui-cyan text-cb-ink" : ""}`}
+      className={`relative flex shrink-0 items-center whitespace-nowrap border-b border-cb-line ${me ? "bg-ui-cyan text-cb-ink" : ""}`}
       style={{ height: s(44), paddingInline: s(16), gap: s(16) }}
     >
-      <p className="shrink-0 font-semibold italic tabular-nums" style={{ width: s(40), fontSize: s(20) }}>
+      {podium && <span className="absolute inset-y-0 left-0 bg-ui-cyan" style={{ width: s(3) }} aria-hidden />}
+      <p
+        className={`shrink-0 font-semibold italic tabular-nums ${podium ? "text-ui-cyan" : ""}`}
+        style={{ width: s(40), fontSize: s(podium ? 24 : 20) }}
+      >
         {String(rank).padStart(2, "0")}
       </p>
       <p className="min-w-0 flex-1 truncate font-semibold" style={{ fontSize: s(16), letterSpacing: s(0.64) }}>

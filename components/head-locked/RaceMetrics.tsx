@@ -9,6 +9,7 @@ import { MetricLabel, MetricValue } from "./HudText";
  * 오른쪽 회전 = HUD 원본(1:2132), 하강 회전 = 1:3198, 유턴 = 1:3207
  */
 const TURN_ICON: Record<TurnType, { src: string; mirror: boolean }> = {
+  straight: { src: "turn-straight.svg", mirror: false }, // 직진: 회전 화살표와 같은 선·화살촉으로 그린 것
   right: { src: "turn-arrow.svg", mirror: false },
   left: { src: "turn-arrow.svg", mirror: true },
   "down-right": { src: "turn-down-right.svg", mirror: false },

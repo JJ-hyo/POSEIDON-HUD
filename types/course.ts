@@ -1,6 +1,6 @@
 /**
  * 코스 정보 (data/course.json). Figma "MAP 참고" 프레임의 ST PAUL'S BAY 기준.
- * mapX/mapY는 Figma 맵 이미지(1024×588) 상의 픽셀 좌표이고,
+ * mapX/mapY는 코스 배치용 평면 좌표(거의 직선 코스. 코스 화면의 지도 그림과는 별개)이고,
  * lib/race/course.ts가 이를 월드 좌표(m)로 변환한다. (mapScale m/px)
  */
 export interface CourseCheckpoint {

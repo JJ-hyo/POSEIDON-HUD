@@ -19,8 +19,8 @@ export interface TopRecords {
   records: (RaceRecord & { rank: number })[];
 }
 
-/** 순위표(빠른 순) 상위 limit개. 저장소가 꺼져 있거나 실패하면 null */
-export async function fetchTopRecords(limit = 10): Promise<TopRecords | null> {
+/** 순위표(빠른 순) 상위 limit개("all"이면 전체). 저장소가 꺼져 있거나 실패하면 null */
+export async function fetchTopRecords(limit: number | "all" = 10): Promise<TopRecords | null> {
   try {
     const res = await fetch(`/api/records?limit=${limit}`, { cache: "no-store" });
     return res.ok ? ((await res.json()) as TopRecords) : null;

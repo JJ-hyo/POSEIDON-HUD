@@ -1,91 +1,31 @@
 {
   "name": "ST PAUL'S BAY",
   "lengthKm": 7.35,
-  "direction": "Anticlockwise · S → CP1 … CP5 → F",
-  "mapScale": 1.0,
+  "direction": "S-curves · S → CP1 … CP5 → F",
+  "mapScale": 1,
   "checkpoints": [
-    {
-      "id": "S",
-      "km": 0.0,
-      "ringDepth": -5,
-      "seabed": -28,
-      "note": "Start · near surface",
-      "mapX": 553,
-      "mapY": 312
-    },
-    {
-      "id": "1",
-      "km": 0.68,
-      "ringDepth": -6,
-      "seabed": -17,
-      "note": "Inner bay · on the straight before the tip (easier first gate)",
-      "mapX": 447,
-      "mapY": 386
-    },
-    {
-      "id": "W1",
-      "gate": false,
-      "km": 0.9,
-      "ringDepth": -6,
-      "seabed": -13,
-      "note": "Waypoint · Gate 1 tip (route rounding)",
-      "mapX": 412,
-      "mapY": 410
-    },
-    {
-      "id": "2",
-      "km": 2.05,
-      "ringDepth": -8,
-      "seabed": -15,
-      "note": "Bugibba side",
-      "mapX": 560,
-      "mapY": 398
-    },
-    {
-      "id": "3",
-      "km": 3.52,
-      "ringDepth": -15,
-      "seabed": -32,
-      "note": "Off Qawra · descend",
-      "mapX": 762,
-      "mapY": 283
-    },
-    {
-      "id": "W2",
-      "gate": false,
-      "km": 4.3,
-      "ringDepth": -24,
-      "seabed": -44,
-      "note": "Waypoint · Gate 4 tip (route rounding)",
-      "mapX": 896,
-      "mapY": 182
-    },
-    {
-      "id": "4",
-      "km": 4.49,
-      "ringDepth": -25,
-      "seabed": -44,
-      "note": "Qawra Point · deepest CP",
-      "mapX": 836,
-      "mapY": 166
-    },
-    {
-      "id": "5",
-      "km": 5.93,
-      "ringDepth": -18,
-      "seabed": -42,
-      "note": "St Paul's Islands · climb",
-      "mapX": 667,
-      "mapY": 90
-    },
-    {
-      "id": "F",
-      "km": 7.35,
-      "ringDepth": -5,
-      "seabed": -28,
-      "note": "Finish",
-      "mapX": 553,
-      "mapY": 312
-    }
+    { "id": "S", "km": 0, "ringDepth": -5, "seabed": -19, "note": "Start", "mapX": 553, "mapY": 312 },
+    { "id": "W1", "gate": false, "km": 0.63, "ringDepth": -5, "seabed": -19, "note": "Waypoint · curve", "mapX": 553, "mapY": 212 },
+    { "id": "W2", "gate": false, "km": 0.94, "ringDepth": -5, "seabed": -19, "note": "Waypoint · curve", "mapX": 553, "mapY": 162 },
+    { "id": "1", "km": 1.26, "ringDepth": -5, "seabed": -19, "note": "Gate 1 · straight ahead of the start (same line and depth)", "mapX": 553, "mapY": 112 },
+    { "id": "W3", "gate": false, "km": 1.57, "ringDepth": -5.6, "seabed": -20, "note": "Waypoint · curve", "mapX": 565.8, "mapY": 62 },
+    { "id": "W4", "gate": false, "km": 1.88, "ringDepth": -6, "seabed": -20, "note": "Waypoint · curve", "mapX": 586.7, "mapY": 12 },
+    { "id": "W5", "gate": false, "km": 2.2, "ringDepth": -6.8, "seabed": -21, "note": "Waypoint · curve", "mapX": 572, "mapY": -38 },
+    { "id": "2", "km": 2.51, "ringDepth": -7.9, "seabed": -22, "note": "Gate 2", "mapX": 544.4, "mapY": -88 },
+    { "id": "W6", "gate": false, "km": 2.83, "ringDepth": -9.2, "seabed": -23, "note": "Waypoint · curve", "mapX": 522.6, "mapY": -138 },
+    { "id": "W7", "gate": false, "km": 3.14, "ringDepth": -10.2, "seabed": -24, "note": "Waypoint · curve", "mapX": 521.5, "mapY": -188 },
+    { "id": "W8", "gate": false, "km": 3.46, "ringDepth": -10.5, "seabed": -24, "note": "Waypoint · curve", "mapX": 541.7, "mapY": -238 },
+    { "id": "3", "km": 3.77, "ringDepth": -9.9, "seabed": -24, "note": "Gate 3", "mapX": 569.6, "mapY": -288 },
+    { "id": "W9", "gate": false, "km": 4.08, "ringDepth": -8.8, "seabed": -23, "note": "Waypoint · curve", "mapX": 586.2, "mapY": -338 },
+    { "id": "W10", "gate": false, "km": 4.4, "ringDepth": -7.7, "seabed": -22, "note": "Waypoint · curve", "mapX": 580.3, "mapY": -388 },
+    { "id": "W11", "gate": false, "km": 4.71, "ringDepth": -7.1, "seabed": -21, "note": "Waypoint · curve", "mapX": 555.9, "mapY": -438 },
+    { "id": "4", "km": 5.03, "ringDepth": -7.2, "seabed": -21, "note": "Gate 4", "mapX": 529.5, "mapY": -488 },
+    { "id": "W12", "gate": false, "km": 5.34, "ringDepth": -7.8, "seabed": -22, "note": "Waypoint · curve", "mapX": 519, "mapY": -538 },
+    { "id": "W13", "gate": false, "km": 5.65, "ringDepth": -8.5, "seabed": -22, "note": "Waypoint · curve", "mapX": 531.6, "mapY": -588 },
+    { "id": "W14", "gate": false, "km": 5.97, "ringDepth": -8.7, "seabed": -23, "note": "Waypoint · curve", "mapX": 558.7, "mapY": -638 },
+    { "id": "5", "km": 6.28, "ringDepth": -8.1, "seabed": -22, "note": "Gate 5", "mapX": 582, "mapY": -688 },
+    { "id": "W15", "gate": false, "km": 6.6, "ringDepth": -6.8, "seabed": -21, "note": "Waypoint · curve", "mapX": 585.5, "mapY": -738 },
+    { "id": "W16", "gate": false, "km": 6.91, "ringDepth": -5.2, "seabed": -19, "note": "Waypoint · curve", "mapX": 562.8, "mapY": -788 },
+    { "id": "F", "km": 7.35, "ringDepth": -3.5, "seabed": -18, "note": "Finish", "mapX": 553, "mapY": -858 }
   ]
 }

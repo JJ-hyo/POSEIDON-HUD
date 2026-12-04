@@ -37,7 +37,8 @@ export function UiScreen({
   return (
     <div
       // 바탕(검정)은 처음부터 불투명하게 두고 안쪽만 나타나게 해서, 전환 중 뒤의 3D 바다가 비치지 않게 한다
-      className="absolute inset-0 z-30 overflow-hidden bg-cb-bg leading-[normal] text-cb-text"
+      // overflow-clip: 화면보다 넓은 배경 때문에 버튼 포커스 등으로 틀이 옆으로 스크롤되지 않게 (hidden은 스크롤될 수 있음)
+      className="absolute inset-0 z-30 overflow-clip bg-cb-bg leading-[normal] text-cb-text"
       style={ROOT_STYLE}
       onClick={onClick}
       data-no-drag

@@ -30,8 +30,9 @@ export interface RaceConfig {
   opponents: OpponentConfig[];
 }
 
-/** Figma "Guidance" 회전 화살표 6종 */
+/** Figma "Guidance" 회전 화살표 6종 + 직진 */
 export type TurnType =
+  | "straight"
   | "left"
   | "right"
   | "down-left"

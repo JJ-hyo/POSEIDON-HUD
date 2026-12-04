@@ -5,14 +5,14 @@ import { markers, raceConfig } from "@/lib/data";
 import { cameraFov, projectAzEl } from "@/lib/projection";
 import { viewStore, wrapDeg } from "@/lib/orientation/viewStore";
 import { race } from "@/lib/race/raceStore";
-import { TOTAL_CHECKPOINTS, azElBetween, coursePoints, gateNumber, nextGateIndex } from "@/lib/race/course";
+import { TOTAL_CHECKPOINTS, TOTAL_POINTS, azElBetween, coursePoints, gateNumber, nextGateIndex } from "@/lib/race/course";
 import { useRafLoop } from "@/lib/useRafLoop";
 import CheckpointRing from "./CheckpointRing";
 import SurfaceMarker from "./SurfaceMarker";
 import OffscreenIndicator from "./OffscreenIndicator";
 import RearPilotPin, { pinStage, type PinStage } from "./RearPilotPin";
 
-/** 체크포인트 링 실제 지름(m) = 통과 판정 반경 × 2. 링 안으로 지나가야 통과 */
+/** 체크포인트 링 실제 지름(m). 통과 판정은 링이 놓인 면(진행 방향에 수직인 평면)을 지나가기만 하면 된다 */
 const RING_DIAMETER_M = raceConfig.checkpointRadius * 2;
 
 /**
@@ -57,6 +57,10 @@ export default function WorldLayer() {
         const px = (RING_DIAMETER_M * focal) / Math.max(ring.distance, 1);
         const scale = Math.min(Math.max(px / (62.72 * u), 0.3), 9);
         ringRef.current.style.display = "";
+        // 아주 가까워지면(옆이나 위아래로 지나갈 때) 링이 화면 밖으로 튕겨 나가 보이지 않게 서서히 감춘다.
+        // 결승선(F) 링은 끝까지 그대로 보인다
+        const fade = no > TOTAL_CHECKPOINTS ? 1 : Math.min(1, Math.max(0, (ring.distance - 8) / 16));
+        ringRef.current.style.opacity = String(fade);
         // transform: scale()로 키우면 작은 비트맵이 늘어나 흐려지므로,
         // 링 안쪽의 단위(--u)를 바꿔 실제 크기로 다시 그리게 한다(선명).
         ringRef.current.style.setProperty("--u", `${(u * scale).toFixed(3)}px`);
@@ -110,7 +114,7 @@ export default function WorldLayer() {
   return (
     <div ref={layerRef} className="pointer-events-none absolute inset-0 overflow-hidden">
       <div ref={ringRef} className="absolute left-0 top-0" style={{ display: "none" }}>
-        <CheckpointRing index={gateNo} total={TOTAL_CHECKPOINTS} />
+        <CheckpointRing index={gateNo} total={TOTAL_POINTS} finish={gateNo > TOTAL_CHECKPOINTS} />
       </div>
       <div ref={ringIndRef} className="absolute left-0 top-0 will-change-transform" style={{ display: "none" }}>
         <OffscreenIndicator tone="neon" />
