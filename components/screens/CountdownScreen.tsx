@@ -13,6 +13,9 @@ import { useEffect, useState, type CSSProperties } from "react";
  *      깜빡임 모양은 Figma 모션과 같다: 어두워지는 데 1.2초, 밝아지는 데 0.8초. 문장당 3.5초)
  *   3 · 2 · 1 → onDone (출발)
  *
+ * 안내 단계(안내 1, 2-①, 2-②)는 화면을 터치해도 바로 다음 단계로 넘어간다(자동 진행은 그대로).
+ * 3·2·1 중의 터치는 무시한다.
+ *
  * 거치대에 둔 iPad를 들고 체험해야 한다는 걸 출발 전에 먼저 알려 준다(현장 피드백).
  * 안내 1은 Figma 모션대로 깜빡인다(2초, 투명도 1 → 0.2 → 1). 안내 2는 같은 리듬이되 어두울 때 대기 문장과 같은 40%.
  */
@@ -47,6 +50,9 @@ const GUIDE_TEXT: CSSProperties = {
 export default function CountdownScreen({ onDone }: { onDone: () => void }) {
   const [index, setIndex] = useState(0);
 
+  // from 단계에서만 다음으로. 터치·타이머·깜빡임 끝이 겹치거나 양손 엄지로 동시에 눌러도 한 단계만 넘어간다
+  const advanceFrom = (from: number) => setIndex((i) => (i === from ? i + 1 : i));
+
   useEffect(() => {
     if (index >= STEPS.length) {
       onDone();
@@ -54,14 +60,20 @@ export default function CountdownScreen({ onDone }: { onDone: () => void }) {
     }
     const sec = STEPS[index].sec;
     if (sec === null) return;
-    const id = window.setTimeout(() => setIndex((i) => i + 1), sec * 1000);
+    const id = window.setTimeout(() => setIndex((i) => (i === index ? i + 1 : i)), sec * 1000);
     return () => window.clearTimeout(id);
   }, [index, onDone]);
 
   const step = STEPS[Math.min(index, STEPS.length - 1)].step;
+  // 안내 단계에서만 터치를 받는다 (3·2·1 중에는 아래 HUD 쪽으로 그대로 통과)
+  const tappable = index < STEPS.length && step.kind !== "count";
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20" style={ROOT}>
+    <div
+      className={`absolute inset-0 z-20 ${tappable ? "pointer-events-auto" : "pointer-events-none"}`}
+      style={ROOT}
+      onPointerDown={tappable ? () => advanceFrom(index) : undefined}
+    >
       <div
         className="absolute inset-0"
         style={{
@@ -94,7 +106,7 @@ export default function CountdownScreen({ onDone }: { onDone: () => void }) {
               <span
                 className={`block transition-opacity duration-300 ${step.active === i ? "animate-[cb-rule-blink_3.5s_ease-in-out_forwards]" : ""}`}
                 style={step.active === i ? undefined : { opacity: 0.4 }}
-                onAnimationEnd={step.active === i ? () => setIndex((n) => n + 1) : undefined}
+                onAnimationEnd={step.active === i ? () => advanceFrom(index) : undefined}
               >
                 {text}
               </span>

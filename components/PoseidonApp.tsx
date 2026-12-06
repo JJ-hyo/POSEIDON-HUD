@@ -37,8 +37,8 @@ const ROOT_STYLE = {
 
 /** 속도가 최고일 때 넓어지는 시야각(°) — 질주 체감 */
 const FOV_AT_MAX = CAMERA_FOV_DEG + 24;
-/** 더블 탭 판정 간격(ms) */
-const DOUBLE_TAP_MS = 320;
+/** 일시정지 메뉴를 여는 동시 터치 수. 양손 엄지(2개)로 누르며 주행해도 열리지 않게 3개 */
+const PAUSE_TOUCHES = 3;
 
 /**
  * 앱 루트: 화면 흐름(phase) 상태 머신 + 입력 + 메인 rAF 루프 + 사운드.
@@ -47,7 +47,7 @@ const DOUBLE_TAP_MS = 320;
  *
  * - 조종: 바라보는 방향(기기 기울기, 센서가 없으면 드래그)으로 기체가 향한다.
  * - 스로틀: 화면(마우스 왼쪽)을 누르고 있으면 가속, 떼면 감속해 정지. 데스크톱은 Space/↑도 가능.
- * - 체험 중 더블 탭: 홈으로 나가기 메뉴.
+ * - 체험 중 세 손가락 터치(데스크톱 Esc): 일시정지 메뉴.
  * - 소리: HUD 체험 중에는 배경 음악을 끄고 물살 효과음만, 그 외 화면에서는 배경 음악을 잔잔하게.
  * 레이어 순서(아래 → 위): 배경 → world-locked → head-locked → 오버레이/화면 UI
  */
@@ -91,25 +91,29 @@ export default function PoseidonApp() {
     sound.setBgm(!inRace);
   }, [inRace]);
 
-  // 스로틀(누르고 있기) + 더블 탭 메뉴
+  // 스로틀(누르고 있기) + 세 손가락 일시정지
   useEffect(() => {
     const root = rootRef.current;
     if (!root || phase !== "racing") return;
-    let lastTap = 0;
+    // 지금 화면에 닿아 있는 손가락(포인터). 하나라도 누르고 있으면 가속 —
+    // 양손 엄지로 누르다 한 손을 떼도 다른 손이 누르고 있으면 계속 간다
+    const down = new Set<number>();
     const isUi = (e: Event) => Boolean((e.target as Element | null)?.closest?.("button, input, a, [data-no-drag]"));
-    const down = (e: PointerEvent) => {
+    const press = (e: PointerEvent) => {
       if (isUi(e)) return;
-      const now = performance.now();
-      if (now - lastTap < DOUBLE_TAP_MS) {
-        lastTap = 0;
+      down.add(e.pointerId);
+      if (down.size >= PAUSE_TOUCHES) {
+        down.clear();
         race.pause();
         setPhase("paused");
         return;
       }
-      lastTap = now;
       race.setThrottle(true);
     };
-    const up = () => race.setThrottle(false);
+    const release = (e: PointerEvent) => {
+      down.delete(e.pointerId);
+      if (down.size === 0) race.setThrottle(false);
+    };
     const key = (e: KeyboardEvent) => {
       if (e.code === "Space" || e.code === "ArrowUp") {
         e.preventDefault();
@@ -120,15 +124,15 @@ export default function PoseidonApp() {
         setPhase("paused");
       }
     };
-    root.addEventListener("pointerdown", down);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
+    root.addEventListener("pointerdown", press);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
     return () => {
-      root.removeEventListener("pointerdown", down);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+      root.removeEventListener("pointerdown", press);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", key);
       race.setThrottle(false);

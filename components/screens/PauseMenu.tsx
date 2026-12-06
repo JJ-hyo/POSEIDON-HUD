@@ -2,7 +2,7 @@
 import type { CSSProperties } from "react";
 
 /**
- * 체험 중 더블 탭하면 뜨는 메뉴 (Figma "04-P · Paused · CB v5" 65:2184).
+ * 체험 중 세 손가락으로 터치하면(데스크톱 Esc) 뜨는 메뉴 (Figma "04-P · Paused · CB v5" 65:2184).
  * 멈춘 HUD 화면을 흐리게 + Dim(#0A0B0A 62%) 위에 PAUSED와 버튼 두 개(처음으로 / 계속하기).
  */
 const ROOT = { "--s": "min(100vw / 1366, 100dvh / 1024)" } as CSSProperties;
