@@ -59,6 +59,9 @@ export default function PoseidonApp() {
   // 서버 기록 저장 상태. run은 레이스마다 늘려서, 홈으로 나간 뒤 늦게 온 응답을 무시한다
   const [record, setRecord] = useState<RecordState>({ status: "saving" });
   const run = useRef(0);
+  // 완주 처리는 레이스당 한 번만. setPhase가 반영되기 전 rAF가 한 번 더 돌면 phase가 아직 "racing"이라
+  // 같은 기록이 두 번 저장되던 문제(같은 초에 같은 시간 기록 2개)를 막는다
+  const finishHandled = useRef(false);
 
   const inRace = phase === "countdown" || phase === "racing" || phase === "paused";
 
@@ -165,7 +168,8 @@ export default function PoseidonApp() {
       goHome();
       return;
     }
-    if (phase === "racing" && race.finished) {
+    if (phase === "racing" && race.finished && !finishHandled.current) {
+      finishHandled.current = true;
       const st = race.stats;
       const res = { time: race.finishTime, checkpoints: st.gatesPassed, distanceKm: st.distanceKm, topKmh: st.topKmh };
       setResult(res);
@@ -198,6 +202,7 @@ export default function PoseidonApp() {
     // 출발 순간 바라보는 방향 = 코스 정면
     viewStore.calibrate();
     race.start();
+    finishHandled.current = false;
     setPhase("racing");
   }, []);
 
